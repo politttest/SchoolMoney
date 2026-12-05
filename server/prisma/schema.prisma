@@ -1,0 +1,327 @@
+// SchoolMoney — schemat bazy danych
+// Kwoty pieniężne przechowywane są w groszach (BigInt), nigdy jako float.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── ENUMY ───────────────────────────
+
+enum UserRole {
+  PARENT
+  ADMIN
+}
+
+enum AccountType {
+  PARENT // konto główne rodzica
+  FUNDRAISER // osobne konto zbiórki
+  EXTERNAL_WORLD // jedno konto systemowe = "świat zewnętrzny"
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  REMOVED
+}
+
+enum FundraiserStatus {
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+enum TransactionType {
+  TOP_UP // zasilenie konta rodzica z zewnątrz
+  CONTRIBUTION // wpłata rodzica za dziecko
+  CONTRIBUTION_WITHDRAWAL // rodzic wycofał wpłatę w trakcie zbiórki
+  TREASURER_WITHDRAWAL // skarbnik wypłacił z konta zbiórki
+  TREASURER_DEPOSIT // skarbnik wpłacił z powrotem na zbiórkę
+  REFUND // automatyczny zwrot przy zamknięciu zbiórki
+  EXTERNAL_PAYOUT // przelew na rachunek zewnętrzny (pieniądze opuszczają system)
+}
+
+enum ConversationType {
+  CLASS_GROUP
+  DIRECT
+  ADMIN_TREASURER
+}
+
+// ─────────────────────────── UŻYTKOWNICY I KONTA ───────────────────────────
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  firstName    String   @map("first_name")
+  lastName     String   @map("last_name")
+  phone        String?  @db.VarChar(20)
+  avatarUrl    String?  @map("avatar_url")
+  role         UserRole @default(PARENT)
+  isBlocked    Boolean  @default(false) @map("is_blocked")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  account                 Account?
+  externalBankAccounts    ExternalBankAccount[]
+  treasuredClasses        SchoolClass[]         @relation("ClassTreasurer")
+  children                Child[]
+  authoredFundraisers     Fundraiser[]          @relation("FundraiserAuthor")
+  initiatedTransactions   Transaction[]         @relation("TransactionInitiator")
+  uploadedInvoices        Invoice[]
+  conversationMemberships ConversationMember[]
+  sentMessages            Message[]
+  adminActions            AdminAction[]
+
+  @@map("users")
+}
+
+model Account {
+  id        String      @id @default(uuid()) @db.Uuid
+  type      AccountType
+  number    String      @unique @db.VarChar(28) // fikcyjny IBAN PL..
+  balance   BigInt      @default(0) // grosze
+  userId    String?     @unique @map("user_id") @db.Uuid
+  isBlocked Boolean     @default(false) @map("is_blocked")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  user                 User?         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  fundraiser           Fundraiser?
+  outgoingTransactions Transaction[] @relation("TransactionFrom")
+  incomingTransactions Transaction[] @relation("TransactionTo")
+
+  @@map("accounts")
+}
+
+model ExternalBankAccount {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  iban      String   @db.VarChar(34)
+  label     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("external_bank_accounts")
+}
+
+// ─────────────────────────── KLASY I DZIECI ───────────────────────────
+
+model SchoolClass {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(50) // np. 3B
+  schoolName  String?  @map("school_name")
+  schoolYear  String?  @map("school_year") @db.VarChar(9) // 2026/27
+  treasurerId String   @map("treasurer_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  treasurer     User              @relation("ClassTreasurer", fields: [treasurerId], references: [id], onDelete: Restrict)
+  inviteCodes   ClassInviteCode[]
+  enrollments   ClassEnrollment[]
+  fundraisers   Fundraiser[]
+  conversations Conversation[]
+
+  @@index([treasurerId])
+  @@map("classes")
+}
+
+model ClassInviteCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  classId   String    @map("class_id") @db.Uuid
+  code      String    @unique @db.VarChar(8)
+  expiresAt DateTime? @map("expires_at")
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  schoolClass SchoolClass       @relation(fields: [classId], references: [id], onDelete: Cascade)
+  enrollments ClassEnrollment[]
+
+  @@index([classId])
+  @@map("class_invite_codes")
+}
+
+model Child {
+  id        String    @id @default(uuid()) @db.Uuid
+  parentId  String    @map("parent_id") @db.Uuid
+  firstName String    @map("first_name")
+  lastName  String    @map("last_name")
+  birthDate DateTime? @map("birth_date") @db.Date
+  avatarUrl String?   @map("avatar_url")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  parent             User              @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  enrollments        ClassEnrollment[]
+  fundraiserChildren FundraiserChild[]
+  transactions       Transaction[]
+
+  @@index([parentId])
+  @@map("children")
+}
+
+model ClassEnrollment {
+  id           String           @id @default(uuid()) @db.Uuid
+  childId      String           @map("child_id") @db.Uuid
+  classId      String           @map("class_id") @db.Uuid
+  inviteCodeId String?          @map("invite_code_id") @db.Uuid
+  status       EnrollmentStatus @default(PENDING)
+  requestedAt  DateTime         @default(now()) @map("requested_at")
+  approvedAt   DateTime?        @map("approved_at")
+  leftAt       DateTime?        @map("left_at")
+
+  child       Child            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  schoolClass SchoolClass      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  inviteCode  ClassInviteCode? @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
+
+  @@index([classId, status])
+  @@index([childId])
+  @@map("class_enrollments")
+}
+
+// ─────────────────────────── ZBIÓRKI ───────────────────────────
+
+model Fundraiser {
+  id                   String           @id @default(uuid()) @db.Uuid
+  classId              String           @map("class_id") @db.Uuid
+  authorId             String           @map("author_id") @db.Uuid
+  accountId            String           @unique @map("account_id") @db.Uuid
+  title                String
+  goal                 String? // opisowy cel
+  description          String?          @db.Text
+  logoUrl              String?          @map("logo_url")
+  amountPerChild       BigInt           @map("amount_per_child") // grosze
+  startDate            DateTime         @map("start_date") @db.Date
+  endDate              DateTime         @map("end_date") @db.Date
+  allowPartialPayments Boolean          @default(true) @map("allow_partial_payments")
+  status               FundraiserStatus @default(ACTIVE)
+  isBlocked            Boolean          @default(false) @map("is_blocked")
+  closedAt             DateTime?        @map("closed_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+
+  schoolClass  SchoolClass       @relation(fields: [classId], references: [id], onDelete: Restrict)
+  author       User              @relation("FundraiserAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  account      Account           @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  participants FundraiserChild[]
+  transactions Transaction[]
+  invoices     Invoice[]
+
+  @@index([classId, status])
+  @@map("fundraisers")
+}
+
+model FundraiserChild {
+  fundraiserId String  @map("fundraiser_id") @db.Uuid
+  childId      String  @map("child_id") @db.Uuid
+  isExcluded   Boolean @default(false) @map("is_excluded")
+
+  fundraiser Fundraiser @relation(fields: [fundraiserId], references: [id], onDelete: Cascade)
+  child      Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([fundraiserId, childId])
+  @@map("fundraiser_children")
+}
+
+model Transaction {
+  id            String          @id @default(uuid()) @db.Uuid
+  type          TransactionType
+  fromAccountId String          @map("from_account_id") @db.Uuid
+  toAccountId   String          @map("to_account_id") @db.Uuid
+  amount        BigInt // > 0, grosze
+  fundraiserId  String?         @map("fundraiser_id") @db.Uuid
+  childId       String?         @map("child_id") @db.Uuid // za kogo
+  initiatedById String          @map("initiated_by") @db.Uuid
+  externalIban  String?         @map("external_iban") @db.VarChar(34) // dla EXTERNAL_PAYOUT
+  title         String?
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  fromAccount Account     @relation("TransactionFrom", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  toAccount   Account     @relation("TransactionTo", fields: [toAccountId], references: [id], onDelete: Restrict)
+  fundraiser  Fundraiser? @relation(fields: [fundraiserId], references: [id], onDelete: Restrict)
+  child       Child?      @relation(fields: [childId], references: [id], onDelete: Restrict)
+  initiatedBy User        @relation("TransactionInitiator", fields: [initiatedById], references: [id], onDelete: Restrict)
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+  @@index([fundraiserId, childId])
+  @@index([createdAt])
+  @@map("transactions")
+}
+
+model Invoice {
+  id           String    @id @default(uuid()) @db.Uuid
+  fundraiserId String    @map("fundraiser_id") @db.Uuid
+  uploadedById String    @map("uploaded_by") @db.Uuid
+  title        String
+  amount       BigInt? // grosze
+  fileUrl      String    @map("file_url")
+  issueDate    DateTime? @map("issue_date") @db.Date
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  fundraiser Fundraiser @relation(fields: [fundraiserId], references: [id], onDelete: Cascade)
+  uploadedBy User       @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([fundraiserId])
+  @@map("invoices")
+}
+
+// ─────────────────────────── CZAT ───────────────────────────
+
+model Conversation {
+  id        String           @id @default(uuid()) @db.Uuid
+  type      ConversationType
+  classId   String?          @map("class_id") @db.Uuid
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  schoolClass SchoolClass?         @relation(fields: [classId], references: [id], onDelete: Cascade)
+  members     ConversationMember[]
+  messages    Message[]
+
+  @@index([classId])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId String    @map("conversation_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  lastReadAt     DateTime? @map("last_read_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  senderId       String   @map("sender_id") @db.Uuid
+  content        String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+// ─────────────────────────── ADMIN ───────────────────────────
+
+model AdminAction {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @map("admin_id") @db.Uuid
+  targetType String   @map("target_type") // USER / FUNDRAISER / ACCOUNT
+  targetId   String   @map("target_id") @db.Uuid
+  action     String // BLOCK / UNBLOCK
+  reason     String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId])
+  @@map("admin_actions")
+}

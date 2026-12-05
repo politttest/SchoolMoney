@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+/* Design tokens 1:1 from Figma variables ("SchoolMoney — projekt aplikacji webowej"). */
+:root {
+  --accent-yellow: #e89b0c;
+  --accent-yellow-soft: #fdebc2;
+  --accent-tile-partial: #fdebc2;
+  --text-primary: #172033;
+  --text-secondary: #5c6478;
+  --text-accent: #8f5b00;
+  --text-on-yellow: #101c3d;
+  --bg-app: #ffffff;
+  --bg-card: #ffffff;
+  --bg-sunken: #fffaee;
+  --bg-raised: #fff3d6;
+  --border-default: #efe3ca;
+  --border-strong: #172033;
+  --status-danger: #b93a26;
+  --status-danger-soft: #fce8e3;
+  --status-success: #1e7b50;
+  --status-success-soft: #e3f5eb;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --accent-tile-partial: #f6d78f;
+  --accent-yellow-soft: #3b3320;
+  --text-primary: #f6f2e8;
+  --text-secondary: #b2bcd4;
+  --text-accent: #f5bc45;
+  --bg-app: #0c1b3f;
+  --bg-card: #132553;
+  --bg-sunken: #081430;
+  --bg-raised: #1c3166;
+  --border-default: #2b3c6b;
+  --border-strong: #f6f2e8;
+  --status-danger: #ff9280;
+  --status-danger-soft: #43231f;
+  --status-success: #63d9a5;
+  --status-success-soft: #15392f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-accent: var(--accent-yellow);
+  --color-accent-soft: var(--accent-yellow-soft);
+  --color-tile-partial: var(--accent-tile-partial);
+  --color-fg: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-fg-accent: var(--text-accent);
+  --color-on-accent: var(--text-on-yellow);
+  --color-app: var(--bg-app);
+  --color-card: var(--bg-card);
+  --color-sunken: var(--bg-sunken);
+  --color-raised: var(--bg-raised);
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+  --color-danger: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+  --color-success: var(--status-success);
+  --color-success-soft: var(--status-success-soft);
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-yellow);
+  outline-offset: 2px;
+}
+
+/* Print: reports -> "Pobierz PDF" uses window.print(). Only the .print-area is printed. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+    border: none !important;
+  }
+}

@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { findHeading, renderApp } from './utils';
+
+describe('Czat (Figma 10)', () => {
+  it('opens the class conversation and sends a message', async () => {
+    const { user } = renderApp('/chat', { as: 'marta' });
+    expect(await findHeading('Czat')).toBeInTheDocument();
+    expect(await screen.findByText('Super. Resztę za Marysię dopłacę w piątek.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Treść wiadomości'), 'Dziękuję wszystkim!');
+    await user.click(screen.getByRole('button', { name: 'Wyślij' }));
+    expect(await screen.findByText('Dziękuję wszystkim!')).toBeInTheDocument();
+    expect(screen.getByLabelText('Treść wiadomości')).toHaveValue('');
+  });
+
+  it('starts a new direct conversation', async () => {
+    const { user, router } = renderApp('/chat', { as: 'marta' });
+    await findHeading('Czat');
+    await user.click(screen.getByRole('button', { name: 'Nowa rozmowa' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nowa rozmowa' });
+    await user.click(await within(dialog).findByRole('button', { name: /Paweł Wójcik/ }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/chat\/conv-/));
+    expect(await screen.findByText('Napisz pierwszą wiadomość')).toBeInTheDocument();
+  });
+});
+
+describe('Raporty (Figma 09)', () => {
+  it('shows the fundraiser report with Figma totals and validates the date range', async () => {
+    renderApp('/reports?type=fundraiser', { as: 'marta' });
+    expect(await findHeading('Raporty finansowe')).toBeInTheDocument();
+    expect(await screen.findByText(/Raport zbiórki:/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Od'), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText('Do'), { target: { value: '2026-12-01' } });
+    expect(await screen.findByText('Data „Do” musi być późniejsza niż „Od”')).toBeInTheDocument();
+  });
+
+  it('switches to the class report', async () => {
+    const { user } = renderApp('/reports', { as: 'marta' });
+    await findHeading('Raporty finansowe');
+    await user.click(screen.getByRole('radio', { name: /Klasa/ }));
+    expect(await screen.findByText(/Raport klasy/)).toBeInTheDocument();
+  });
+});
+
+describe('Panel Administratora (Figma 11)', () => {
+  it('blocks and unblocks a user', async () => {
+    const { user } = renderApp('/admin', { as: 'admin' });
+    expect(await findHeading('Panel Administratora')).toBeInTheDocument();
+    const row = (await screen.findByText('ewa.k@example.com')).closest('tr')!;
+    await user.click(within(row).getByRole('button', { name: 'Zablokuj' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Zablokować?' });
+    await user.type(within(dialog).getByLabelText('Powód (opcjonalnie)'), 'Test');
+    await user.click(within(dialog).getByRole('button', { name: 'Zablokuj' }));
+    await waitFor(() => expect(within(screen.getByText('ewa.k@example.com').closest('tr')!).getByText('Zablokowany')).toBeInTheDocument());
+    await user.click(within(screen.getByText('ewa.k@example.com').closest('tr')!).getByRole('button', { name: 'Odblokuj' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Odblokuj' }));
+    await waitFor(() => expect(within(screen.getByText('ewa.k@example.com').closest('tr')!).getByText('Aktywny')).toBeInTheDocument());
+  });
+
+  it('filters treasurers and lists fundraisers', async () => {
+    const { user } = renderApp('/admin/treasurers', { as: 'admin' });
+    expect(await screen.findByText('marta.nowak@example.com')).toBeInTheDocument();
+    expect(screen.queryByText('ewa.k@example.com')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Zbiórki' }));
+    expect(await screen.findByText('Kiermasz')).toBeInTheDocument();
+  });
+
+  it('admin contact with treasurers reuses the chat', async () => {
+    renderApp('/admin/contact', { as: 'admin' });
+    expect(await findHeading('Kontakt ze Skarbnikami')).toBeInTheDocument();
+    expect((await screen.findAllByText('Robert Bielak')).length).toBeGreaterThan(0);
+  });
+});

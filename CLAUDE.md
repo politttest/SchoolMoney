@@ -1,0 +1,68 @@
+# SchoolMoney — project guide for Claude
+
+Web app for class fundraisers ("zbiórki klasowe") — university project PAW 2026/27, team of 2.
+UI language: **Polish**. Code, comments and docs: English.
+
+## Status
+
+| Part | Status | Owner |
+|---|---|---|
+| `shared/` — zod schemas, DTO types, money/IBAN helpers | ✅ done, **source of truth** | frontend |
+| `client/` — all screens from Figma, routing, forms, tests | ✅ done, runs on mock API (MSW) | frontend |
+| `server/prisma/` — DB schema + migrations | ✅ done (extend only if needed) | — |
+| `server/src/` — REST API | ❌ **TODO** — only `/api/health` exists | backend |
+
+**If you are working on the backend: start with [docs/BACKEND_TASKS.md](docs/BACKEND_TASKS.md).**
+
+## Repository layout
+
+```
+shared/   @schoolmoney/shared — imported by client AND server (raw TS, no build step)
+  src/schemas/*.ts   zod validation rules (forms + API bodies)
+  src/api-types.ts   every request/response DTO + ApiErrorCode
+  src/money.ts       formatPLN / parsePLN (amounts are integer grosze)
+  src/iban.ts        isValidIban, generateInternalAccountNumber ("SM.." wallet/fundraiser numbers)
+client/   React 18 + Vite + TS + Tailwind v4 + React Router 6 + TanStack Query 5 + react-hook-form
+  src/api/endpoints.ts   every HTTP call the UI makes  ← the API contract
+  src/mocks/handlers.ts  MSW mock backend             ← executable reference implementation
+  src/mocks/db.ts        seed data (matches Figma)
+server/   Express 4 + Prisma 6 + PostgreSQL 16 (run with tsx, no build step)
+docs/     API.md, BUSINESS_RULES.md, BACKEND_TASKS.md
+```
+
+## Commands (run from repo root)
+
+```bash
+npm install                 # installs all workspaces
+npm run dev:client          # http://localhost:5173 — mock API by default
+npm run dev:server          # http://localhost:3000 (needs DB: `docker compose up db -d`)
+npm test                    # shared + client tests (Vitest)
+npm run typecheck           # tsc in all workspaces
+docker compose up --build   # db + server + client on http://localhost:8080
+```
+
+Frontend against the real backend: create `client/.env.local` with `VITE_USE_MOCKS=false`
+(Vite proxies `/api` and `/uploads` to `localhost:3000`).
+
+## Hard rules
+
+1. **`shared/` is the single source of truth.** Validation = the zod schemas in `shared/src/schemas`. Response shapes = types in `shared/src/api-types.ts`. Never duplicate a rule or a DTO in server or client — import it.
+2. **Do not change the API contract silently.** If an endpoint must change, update together: `shared/src/api-types.ts` → `client/src/api/endpoints.ts` → `client/src/mocks/handlers.ts` → `docs/API.md`, then run `npm test`.
+3. **Money = integer grosze** (`4500` = 45,00 zł) everywhere: DB (`BigInt`), API JSON (`number`), UI. Never floats.
+4. **Ledger:** money moves only by inserting a `transactions` row (from-account → to-account). Money leaves the system only via `EXTERNAL_PAYOUT` to `EXTERNAL_WORLD`. See [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
+5. **Error format** for every non-2xx response: `{ "error": { "code": ApiErrorCode, "message": string, "fieldErrors"?: Record<string,string> } }`. The UI shows `fieldErrors[field]` under the matching form input, `message` otherwise. Messages are in Polish.
+6. Do not edit `client/` to work around a backend difference — make the backend match the mock. Exception: genuine frontend bugs.
+
+## Demo accounts (mock and seed)
+
+| E-mail | Password | Role |
+|---|---|---|
+| marta.nowak@example.com | password123 | parent + Skarbnik (treasurer) of class 3B |
+| admin@schoolmoney.pl | password123 | administrator |
+| ewa.k@example.com | password123 | parent in 3B (not a treasurer) |
+| r.bielak@example.com | password123 | blocked account |
+
+## Git
+
+- `main` — final version only (README until the end of the project).
+- `dev` — integration branch; work in feature branches off `dev` (e.g. `backend/auth`), merge back to `dev`.
