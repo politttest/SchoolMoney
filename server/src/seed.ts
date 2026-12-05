@@ -23,7 +23,10 @@ async function main() {
 
     const anna = await tx.user.create({
       data: {
-        email: 'anna@example.com', passwordHash, firstName: 'Anna', lastName: 'Kowalska',
+        email: 'anna@example.com',
+        passwordHash,
+        firstName: 'Anna',
+        lastName: 'Kowalska',
         account: { create: { type: 'PARENT', number: generateIban() } },
       },
       include: { account: true },
@@ -31,7 +34,10 @@ async function main() {
 
     const piotr = await tx.user.create({
       data: {
-        email: 'piotr@example.com', passwordHash, firstName: 'Piotr', lastName: 'Nowak',
+        email: 'piotr@example.com',
+        passwordHash,
+        firstName: 'Piotr',
+        lastName: 'Nowak',
         account: { create: { type: 'PARENT', number: generateIban() } },
         externalBankAccounts: { create: { iban: 'PL61109010140000071219812874', label: 'Moje konto w banku' } },
       },
@@ -41,7 +47,10 @@ async function main() {
     // Klasa — Anna jest skarbnikiem
     const klasa = await tx.schoolClass.create({
       data: {
-        name: '3B', schoolName: 'Szkoła Podstawowa nr 1', schoolYear: '2026/27', treasurerId: anna.id,
+        name: '3B',
+        schoolName: 'Szkoła Podstawowa nr 1',
+        schoolYear: '2026/27',
+        treasurerId: anna.id,
         inviteCodes: { create: { code: 'ABC12345' } },
       },
       include: { inviteCodes: true },
@@ -57,8 +66,11 @@ async function main() {
     for (const child of [zosia, kuba]) {
       await tx.classEnrollment.create({
         data: {
-          childId: child.id, classId: klasa.id, inviteCodeId: klasa.inviteCodes[0].id,
-          status: 'ACTIVE', approvedAt: new Date(),
+          childId: child.id,
+          classId: klasa.id,
+          inviteCodeId: klasa.inviteCodes[0].id,
+          status: 'ACTIVE',
+          approvedAt: new Date(),
         },
       });
     }
@@ -69,11 +81,15 @@ async function main() {
     });
     const zbiorka = await tx.fundraiser.create({
       data: {
-        classId: klasa.id, authorId: anna.id, accountId: fundraiserAccount.id,
-        title: 'Wyjście do teatru', goal: 'Bilety na spektakl "Calineczka"',
+        classId: klasa.id,
+        authorId: anna.id,
+        accountId: fundraiserAccount.id,
+        title: 'Wyjście do teatru',
+        goal: 'Bilety na spektakl "Calineczka"',
         description: 'Wyjście całej klasy do teatru lalek.',
         amountPerChild: 4500n, // 45,00 zł
-        startDate: new Date('2026-11-25'), endDate: new Date('2026-12-15'),
+        startDate: new Date('2026-11-25'),
+        endDate: new Date('2026-12-15'),
         participants: { create: [{ childId: zosia.id }, { childId: kuba.id }] },
       },
     });
@@ -81,14 +97,23 @@ async function main() {
     // Piotr zasila konto 100 zł i płaci 45 zł za Kubę
     await tx.transaction.create({
       data: {
-        type: 'TOP_UP', fromAccountId: external.id, toAccountId: piotr.account!.id,
-        amount: 10000n, initiatedById: piotr.id, title: 'Zasilenie konta',
+        type: 'TOP_UP',
+        fromAccountId: external.id,
+        toAccountId: piotr.account!.id,
+        amount: 10000n,
+        initiatedById: piotr.id,
+        title: 'Zasilenie konta',
       },
     });
     await tx.transaction.create({
       data: {
-        type: 'CONTRIBUTION', fromAccountId: piotr.account!.id, toAccountId: zbiorka.accountId,
-        amount: 4500n, fundraiserId: zbiorka.id, childId: kuba.id, initiatedById: piotr.id,
+        type: 'CONTRIBUTION',
+        fromAccountId: piotr.account!.id,
+        toAccountId: zbiorka.accountId,
+        amount: 4500n,
+        fundraiserId: zbiorka.id,
+        childId: kuba.id,
+        initiatedById: piotr.id,
         title: 'Wpłata za Kubę',
       },
     });
@@ -99,7 +124,8 @@ async function main() {
     // Czat klasy
     await tx.conversation.create({
       data: {
-        type: 'CLASS_GROUP', classId: klasa.id,
+        type: 'CLASS_GROUP',
+        classId: klasa.id,
         members: { create: [{ userId: anna.id }, { userId: piotr.id }] },
         messages: { create: { senderId: anna.id, content: 'Dzień dobry! Zbiórka na teatr wystartowała.' } },
       },

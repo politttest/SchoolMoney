@@ -14,7 +14,12 @@ import { applyApiError } from '../../lib/forms';
 /** Create or edit a child (Account – Rodzic: full CRUD, name / surname / birth date). */
 export function ChildFormModal({ open, onClose, child }: { open: boolean; onClose: () => void; child?: ChildDto | null }) {
   return (
-    <Modal open={open} onClose={onClose} title={child ? 'Edytuj dziecko' : 'Dodaj dziecko'} subtitle={child ? undefined : 'Po dodaniu przypisz dziecko do klasy kodem od Skarbnika.'}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={child ? 'Edytuj dziecko' : 'Dodaj dziecko'}
+      subtitle={child ? undefined : 'Po dodaniu przypisz dziecko do klasy kodem od Skarbnika.'}
+    >
       <ChildForm key={child?.id ?? 'new'} child={child} onDone={onClose} />
     </Modal>
   );
@@ -23,7 +28,12 @@ export function ChildFormModal({ open, onClose, child }: { open: boolean; onClos
 function ChildForm({ child, onDone }: { child?: ChildDto | null; onDone: () => void }) {
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<ChildInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ChildInput>({
     resolver: zodResolver(childSchema),
     defaultValues: { firstName: child?.firstName ?? '', lastName: child?.lastName ?? '', birthDate: child?.birthDate ?? '' },
   });

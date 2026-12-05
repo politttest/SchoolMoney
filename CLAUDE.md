@@ -62,7 +62,28 @@ Frontend against the real backend: create `client/.env.local` with `VITE_USE_MOC
 | ewa.k@example.com | password123 | parent in 3B (not a treasurer) |
 | r.bielak@example.com | password123 | blocked account |
 
-## Git
+## Collaboration (2 developers working in parallel)
 
-- `main` — final version only (README until the end of the project).
-- `dev` — integration branch; work in feature branches off `dev` (e.g. `backend/auth`), merge back to `dev`.
+**Ownership** — who decides about which files:
+
+| Path | Owner | The other developer may… |
+|---|---|---|
+| `client/**` | frontend | not edit (report bugs instead), except `client/.env.local` (gitignored) |
+| `server/**`, `docs/BACKEND_TASKS.md` | backend | not edit |
+| `shared/**`, `docs/API.md`, `docs/BUSINESS_RULES.md`, `client/src/mocks/**` | **both** — the contract | change only in a dedicated PR described as "contract change", reviewed by the other dev |
+| root configs (`package.json`, `docker-compose.yml`, `.github/`, prettier/editor configs) | both | change in a small separate commit, mention it in the PR |
+
+**Workflow**
+- `main` — final version only (README until the end of the project). Never push directly.
+- `dev` — integration branch. Work in feature branches off `dev` (`backend/auth`, `frontend/fix-payment-modal`), open a PR into `dev`.
+- CI (`.github/workflows/ci.yml`) must be green before merging: `format:check`, `typecheck`, `npm test` (shared + 48 client UI tests + server tests), `build`.
+- Rebase/merge `dev` into your branch often; `package-lock.json` conflicts: take `dev`'s version, then re-run `npm install`.
+- Use Node 22 (`.nvmrc`). Add dependencies only with `npm i <pkg> -w <workspace>` (never `npm i` inside a workspace folder without `-w` — it creates a second lockfile).
+- Format with `npm run format` before committing (Prettier config in `.prettierrc.json`). Don't reformat files you don't otherwise change.
+
+**Contract change checklist** (any change to a request/response shape or validation rule):
+1. `shared/src/schemas/*` or `shared/src/api-types.ts` (+ test in `shared/src/schemas.test.ts`)
+2. `client/src/api/endpoints.ts`, `client/src/mocks/handlers.ts` (+ UI if needed)
+3. `server/src/...`
+4. `docs/API.md` / `docs/BUSINESS_RULES.md`
+5. `npm test && npm run typecheck`

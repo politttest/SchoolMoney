@@ -33,9 +33,7 @@ const datesInOrder = <T extends DatesShape>(v: T, ctx: z.RefinementCtx) => {
 };
 
 /** POST /api/fundraisers (server-side validation). */
-export const createFundraiserSchema = z
-  .object({ classId: idSchema, ...fundraiserFields })
-  .superRefine(datesInOrder);
+export const createFundraiserSchema = z.object({ classId: idSchema, ...fundraiserFields }).superRefine(datesInOrder);
 export type CreateFundraiserInput = z.infer<typeof createFundraiserSchema>;
 
 /** PATCH /api/fundraisers/:id — full edit by the author (classId cannot change). */
@@ -43,9 +41,7 @@ export const updateFundraiserSchema = z.object(fundraiserFields).superRefine(dat
 export type UpdateFundraiserInput = z.infer<typeof updateFundraiserSchema>;
 
 /** Client form: amount typed as text ("35,00"), output identical to updateFundraiserSchema. */
-export const fundraiserFormSchema = z
-  .object({ ...fundraiserFields, amountPerChild: moneyInputSchema })
-  .superRefine(datesInOrder);
+export const fundraiserFormSchema = z.object({ ...fundraiserFields, amountPerChild: moneyInputSchema }).superRefine(datesInOrder);
 export type FundraiserFormValues = z.input<typeof fundraiserFormSchema>;
 
 export const invoiceSchema = z.object({

@@ -13,8 +13,7 @@ import {
   registerSchema,
 } from './index';
 
-const firstError = (r: { success: boolean; error?: { issues: { message: string; path: (string | number)[] }[] } }) =>
-  r.success ? null : r.error!.issues[0];
+const firstError = (r: { success: boolean; error?: { issues: { message: string; path: (string | number)[] }[] } }) => (r.success ? null : r.error!.issues[0]);
 
 describe('auth schemas', () => {
   const valid = {

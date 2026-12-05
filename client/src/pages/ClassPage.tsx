@@ -95,7 +95,10 @@ function ChildrenTable({ classId, isTreasurer }: { classId: string; isTreasurer:
   const [removing, setRemoving] = useState<ClassChildRow | null>(null);
   const { data, isLoading, isError, refetch } = useClassChildren(classId);
   const { data: myChildren = [] } = useChildren();
-  const remove = useApiMutation((childId: string) => endpoints.removeChildFromClass(classId, childId), [qk.classChildren(classId), qk.classDetail(classId), ...CHILD_KEYS]);
+  const remove = useApiMutation(
+    (childId: string) => endpoints.removeChildFromClass(classId, childId),
+    [qk.classChildren(classId), qk.classDetail(classId), ...CHILD_KEYS],
+  );
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -108,7 +111,13 @@ function ChildrenTable({ classId, isTreasurer }: { classId: string; isTreasurer:
         <h2 className="font-display text-xl font-bold">Dzieci w klasie ({data?.length ?? 0})</h2>
         <div className="relative w-full sm:w-[260px]">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <Input aria-label="Szukaj dziecka lub rodzica" placeholder="Szukaj dziecka lub rodzica" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+          <Input
+            aria-label="Szukaj dziecka lub rodzica"
+            placeholder="Szukaj dziecka lub rodzica"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="pl-9"
+          />
         </div>
       </div>
       {isLoading ? (
@@ -149,12 +158,22 @@ function ChildrenTable({ classId, isTreasurer }: { classId: string; isTreasurer:
                   <Td>
                     <span className="flex justify-end gap-1">
                       {mine && (
-                        <button type="button" aria-label={`Edytuj: ${r.firstName}`} onClick={() => setEditing(mine)} className="rounded-[6px] p-1 text-muted hover:bg-raised hover:text-fg">
+                        <button
+                          type="button"
+                          aria-label={`Edytuj: ${r.firstName}`}
+                          onClick={() => setEditing(mine)}
+                          className="rounded-[6px] p-1 text-muted hover:bg-raised hover:text-fg"
+                        >
                           <Pencil className="size-4" />
                         </button>
                       )}
                       {isTreasurer && (
-                        <button type="button" aria-label={`Wypisz: ${r.firstName}`} onClick={() => setRemoving(r)} className="rounded-[6px] p-1 text-danger hover:bg-danger-soft">
+                        <button
+                          type="button"
+                          aria-label={`Wypisz: ${r.firstName}`}
+                          onClick={() => setRemoving(r)}
+                          className="rounded-[6px] p-1 text-danger hover:bg-danger-soft"
+                        >
                           <LogOut className="size-4" />
                         </button>
                       )}
@@ -175,9 +194,7 @@ function ChildrenTable({ classId, isTreasurer }: { classId: string; isTreasurer:
       )}
       <ChildFormModal open={!!editing} child={editing} onClose={() => setEditing(null)} />
       <Modal open={!!removing} onClose={() => setRemoving(null)} title="Wypisać dziecko z klasy?">
-        <p className="mb-5 text-sm text-muted">
-          {removing && fullName(removing)} przestanie być widoczne w klasie. Historia wpłat zostaje zachowana.
-        </p>
+        <p className="mb-5 text-sm text-muted">{removing && fullName(removing)} przestanie być widoczne w klasie. Historia wpłat zostaje zachowana.</p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setRemoving(null)}>
             Anuluj
@@ -241,12 +258,22 @@ export function ClassPage() {
               <p className="font-mono text-[36px] font-medium tracking-wide" data-testid="class-code">
                 {c.inviteCode.code}
               </p>
-              <button type="button" aria-label="Kopiuj kod" onClick={() => navigator.clipboard?.writeText(c.inviteCode!.code).then(() => toast.success('Skopiowano kod'), () => undefined)}>
+              <button
+                type="button"
+                aria-label="Kopiuj kod"
+                onClick={() =>
+                  navigator.clipboard?.writeText(c.inviteCode!.code).then(
+                    () => toast.success('Skopiowano kod'),
+                    () => undefined,
+                  )
+                }
+              >
                 <Copy className="size-5" />
               </button>
             </div>
             <p className="text-[13px]">
-              Przekaż kod rodzicom, np. na zebraniu.{c.inviteCode.expiresAt ? ` Ważny do ${formatDateLong(c.inviteCode.expiresAt).replace(/ \d{4}$/, '')}.` : ''} Każde dziecko potwierdzasz poniżej.
+              Przekaż kod rodzicom, np. na zebraniu.
+              {c.inviteCode.expiresAt ? ` Ważny do ${formatDateLong(c.inviteCode.expiresAt).replace(/ \d{4}$/, '')}.` : ''} Każde dziecko potwierdzasz poniżej.
             </p>
             <Button
               variant="dark"
@@ -273,7 +300,9 @@ export function ClassPage() {
           <Avatar text={initials(c.treasurer.firstName, c.treasurer.lastName)} />
           <div className="flex-1">
             <p className="text-sm font-semibold">Skarbnik klasy: {fullName(c.treasurer)}</p>
-            <p className="text-[13px] text-muted">W klasie jest {c.childrenCount} {plural(c.childrenCount, ['dziecko', 'dzieci', 'dzieci'])}. Pytania o zbiórki zadawaj na czacie klasy.</p>
+            <p className="text-[13px] text-muted">
+              W klasie jest {c.childrenCount} {plural(c.childrenCount, ['dziecko', 'dzieci', 'dzieci'])}. Pytania o zbiórki zadawaj na czacie klasy.
+            </p>
           </div>
           <ButtonLink to="/chat" variant="outline">
             Czat klasy

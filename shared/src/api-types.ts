@@ -22,7 +22,8 @@ export type ApiErrorCode =
   | 'INSUFFICIENT_FUNDS' // 422, not enough money on the source account
   | 'FUNDRAISER_CLOSED' // 422, operation on closed/blocked fundraiser
   | 'INVALID_CLASS_CODE' // 422, code unknown/expired/inactive
-  | 'NO_BANK_ACCOUNT'; // 422, user must set external IBAN first
+  | 'NO_BANK_ACCOUNT' // 422, user must set external IBAN first
+  | 'INTERNAL_ERROR'; // 500, unexpected server error (details only in server logs)
 
 export interface ApiErrorBody {
   error: {
@@ -167,13 +168,7 @@ export interface FundraiserDetail extends Omit<FundraiserSummary, 'myChildren'> 
 }
 
 export type TransactionType =
-  | 'TOP_UP'
-  | 'CONTRIBUTION'
-  | 'CONTRIBUTION_WITHDRAWAL'
-  | 'TREASURER_WITHDRAWAL'
-  | 'TREASURER_DEPOSIT'
-  | 'REFUND'
-  | 'EXTERNAL_PAYOUT';
+  'TOP_UP' | 'CONTRIBUTION' | 'CONTRIBUTION_WITHDRAWAL' | 'TREASURER_WITHDRAWAL' | 'TREASURER_DEPOSIT' | 'REFUND' | 'EXTERNAL_PAYOUT';
 
 /** GET /api/fundraisers/:id/transactions?kind=payments|withdrawals|refunds */
 export interface FundraiserTransactionRow {

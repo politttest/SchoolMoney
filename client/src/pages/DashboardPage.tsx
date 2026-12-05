@@ -35,8 +35,8 @@ export function DashboardPage() {
   const d = dashboard.data!;
 
   // one card per (active fundraiser, my child); fundraisers without my children are listed in "Zbiórki"
-  const cards = fundraisers.data!
-    .filter((f) => f.status === 'ACTIVE')
+  const cards = fundraisers
+    .data!.filter((f) => f.status === 'ACTIVE')
     .flatMap((f) => (f.myChildren.length ? f.myChildren.map((c) => ({ f, c })) : []))
     .sort((a, b) => Number(a.c.status === 'PAID') - Number(b.c.status === 'PAID') || a.f.endDate.localeCompare(b.f.endDate));
 
@@ -82,8 +82,16 @@ export function DashboardPage() {
             </Button>
           )}
         </AccentCard>
-        <StatCard label="Opłacone w tym roku" value={formatPLN(d.paidThisYear)} hint={`${d.paidFundraisersThisYear} ${plural(d.paidFundraisersThisYear, ['zbiórka', 'zbiórki', 'zbiórek'])}, ${d.childrenCount} ${plural(d.childrenCount, ['dziecko', 'dzieci', 'dzieci'])}`} />
-        <StatCard label="Portfel" value={formatPLN(d.walletBalance)} hint={d.lastRefundTitle ? `Zwrot ze zbiórki „${d.lastRefundTitle}”` : 'Zwroty ze zbiórek trafiają tutaj'} />
+        <StatCard
+          label="Opłacone w tym roku"
+          value={formatPLN(d.paidThisYear)}
+          hint={`${d.paidFundraisersThisYear} ${plural(d.paidFundraisersThisYear, ['zbiórka', 'zbiórki', 'zbiórek'])}, ${d.childrenCount} ${plural(d.childrenCount, ['dziecko', 'dzieci', 'dzieci'])}`}
+        />
+        <StatCard
+          label="Portfel"
+          value={formatPLN(d.walletBalance)}
+          hint={d.lastRefundTitle ? `Zwrot ze zbiórki „${d.lastRefundTitle}”` : 'Zwroty ze zbiórek trafiają tutaj'}
+        />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_360px]">
@@ -94,7 +102,9 @@ export function DashboardPage() {
           {cards.length === 0 ? (
             <EmptyState title="Brak aktywnych zbiórek" description="Gdy Skarbnik klasy utworzy zbiórkę, zobaczysz ją tutaj." />
           ) : (
-            cards.map(({ f, c }) => <FundraiserCard key={`${f.id}-${c.childId}`} f={f} child={c} onPay={(childId) => setPayFor({ fundraiserId: f.id, childId })} />)
+            cards.map(({ f, c }) => (
+              <FundraiserCard key={`${f.id}-${c.childId}`} f={f} child={c} onPay={(childId) => setPayFor({ fundraiserId: f.id, childId })} />
+            ))
           )}
         </section>
 
@@ -108,9 +118,16 @@ export function DashboardPage() {
                   <p className="text-sm font-semibold">
                     {c.firstName} {c.lastName}
                   </p>
-                  <p className="text-[13px] text-muted">{c.class ? `Klasa ${c.class.name}${c.enrollmentStatus === 'PENDING' ? ' · oczekuje' : ''}` : 'Bez klasy'}</p>
+                  <p className="text-[13px] text-muted">
+                    {c.class ? `Klasa ${c.class.name}${c.enrollmentStatus === 'PENDING' ? ' · oczekuje' : ''}` : 'Bez klasy'}
+                  </p>
                 </div>
-                <button type="button" aria-label={`Edytuj: ${c.firstName}`} onClick={() => setChildModal({ open: true, child: c })} className="rounded-[6px] p-1 text-muted hover:bg-raised hover:text-fg">
+                <button
+                  type="button"
+                  aria-label={`Edytuj: ${c.firstName}`}
+                  onClick={() => setChildModal({ open: true, child: c })}
+                  className="rounded-[6px] p-1 text-muted hover:bg-raised hover:text-fg"
+                >
                   <Pencil className="size-4" />
                 </button>
               </div>

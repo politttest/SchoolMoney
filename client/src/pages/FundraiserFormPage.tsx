@@ -33,11 +33,18 @@ export function FundraiserFormPage() {
 
   if (id && existing.isLoading) return <Spinner />;
   if (id && existing.isError) return <ErrorState onRetry={existing.refetch} />;
-  if (id && existing.data && !existing.data.canManage) return <EmptyState title="Tylko autor może edytować tę zbiórkę" action={<ButtonLink to={`/fundraisers/${id}`}>Wróć</ButtonLink>} />;
+  if (id && existing.data && !existing.data.canManage)
+    return <EmptyState title="Tylko autor może edytować tę zbiórkę" action={<ButtonLink to={`/fundraisers/${id}`}>Wróć</ButtonLink>} />;
 
   const classId = existing.data?.classId ?? selected?.id;
   if (!id && (!selected || !selected.isTreasurer))
-    return <EmptyState title="Zbiórkę może utworzyć tylko Skarbnik" description="Wybierz klasę, w której jesteś Skarbnikiem, albo utwórz nową klasę w menu „Klasa”." action={<ButtonLink to="/">Wróć do pulpitu</ButtonLink>} />;
+    return (
+      <EmptyState
+        title="Zbiórkę może utworzyć tylko Skarbnik"
+        description="Wybierz klasę, w której jesteś Skarbnikiem, albo utwórz nową klasę w menu „Klasa”."
+        action={<ButtonLink to="/">Wróć do pulpitu</ButtonLink>}
+      />
+    );
 
   return <FundraiserForm key={id ?? 'new'} classId={classId!} existing={existing.data} />;
 }
@@ -50,18 +57,40 @@ function FundraiserForm({ classId, existing }: { classId: string; existing?: Fun
   const { data: cls } = useClassDetail(classId);
   const { data: classChildren } = useClassChildren(classId);
 
-  const { register, handleSubmit, control, watch, setValue, setError, formState: { errors, isSubmitting } } = useForm<FundraiserFormValues, unknown, UpdateFundraiserInput>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    setValue,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<FundraiserFormValues, unknown, UpdateFundraiserInput>({
     resolver: zodForm(fundraiserFormSchema),
     defaultValues: existing
-      ? { title: existing.title, goal: existing.goal, description: existing.description ?? '', logoUrl: existing.logoUrl ?? undefined, startDate: existing.startDate, endDate: existing.endDate, amountPerChild: toInputValue(existing.amountPerChild), allowPartialPayments: existing.allowPartialPayments }
+      ? {
+          title: existing.title,
+          goal: existing.goal,
+          description: existing.description ?? '',
+          logoUrl: existing.logoUrl ?? undefined,
+          startDate: existing.startDate,
+          endDate: existing.endDate,
+          amountPerChild: toInputValue(existing.amountPerChild),
+          allowPartialPayments: existing.allowPartialPayments,
+        }
       : { title: '', goal: '', description: '', startDate: todayIso(), endDate: '', amountPerChild: '', allowPartialPayments: true },
   });
 
-  const mutation = useApiMutation((values: UpdateFundraiserInput) => (existing ? endpoints.updateFundraiser(existing.id, values) : endpoints.createFundraiser({ ...values, classId })), [['fundraisers'], ['dashboard'], ['classes']]);
+  const mutation = useApiMutation(
+    (values: UpdateFundraiserInput) => (existing ? endpoints.updateFundraiser(existing.id, values) : endpoints.createFundraiser({ ...values, classId })),
+    [['fundraisers'], ['dashboard'], ['classes']],
+  );
 
-  const childrenCount = existing ? existing.totalCount : classChildren?.length ?? cls?.childrenCount ?? 0;
+  const childrenCount = existing ? existing.totalCount : (classChildren?.length ?? cls?.childrenCount ?? 0);
   const amount = parsePLN(watch('amountPerChild') ?? '') ?? 0;
-  const previewTiles = existing ? existing.participants.map((p) => initials(p.firstName, p.lastName)) : (classChildren ?? []).map((c) => initials(c.firstName, c.lastName));
+  const previewTiles = existing
+    ? existing.participants.map((p) => initials(p.firstName, p.lastName))
+    : (classChildren ?? []).map((c) => initials(c.firstName, c.lastName));
 
   const onLogo = async (file: File | undefined) => {
     if (!file) return;
@@ -117,7 +146,13 @@ function FundraiserForm({ classId, existing }: { classId: string; existing?: Fun
               <span className="block text-[15px] font-semibold">Logo zbiórki</span>
               <span className="block text-[13px] text-muted">PNG lub SVG, najwyżej 2 MB</span>
             </span>
-            <input type="file" accept="image/png,image/svg+xml,image/jpeg" className="sr-only" aria-label="Logo zbiórki" onChange={(e) => onLogo(e.target.files?.[0])} />
+            <input
+              type="file"
+              accept="image/png,image/svg+xml,image/jpeg"
+              className="sr-only"
+              aria-label="Logo zbiórki"
+              onChange={(e) => onLogo(e.target.files?.[0])}
+            />
           </label>
 
           <Field label="Nazwa zbiórki" error={errors.title?.message}>
@@ -148,7 +183,14 @@ function FundraiserForm({ classId, existing }: { classId: string; existing?: Fun
           <Controller
             control={control}
             name="allowPartialPayments"
-            render={({ field }) => <Toggle checked={!!field.value} onChange={field.onChange} label="Wpłaty w częściach" description="Kilku rodziców może złożyć się na jedno dziecko" />}
+            render={({ field }) => (
+              <Toggle
+                checked={!!field.value}
+                onChange={field.onChange}
+                label="Wpłaty w częściach"
+                description="Kilku rodziców może złożyć się na jedno dziecko"
+              />
+            )}
           />
         </Card>
 

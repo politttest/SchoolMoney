@@ -17,7 +17,12 @@ export function AdminReportsPage() {
         subtitle="Wszystkie operacje na zbiórkach w systemie"
         actions={
           <>
-            <Button variant="outline" icon={<Download className="size-4" />} disabled={!report.data} onClick={() => report.data && downloadText('raport-systemowy.csv', reportToCsv(report.data))}>
+            <Button
+              variant="outline"
+              icon={<Download className="size-4" />}
+              disabled={!report.data}
+              onClick={() => report.data && downloadText('raport-systemowy.csv', reportToCsv(report.data))}
+            >
               CSV
             </Button>
             <Button icon={<Download className="size-4" />} disabled={!report.data} onClick={() => window.print()}>

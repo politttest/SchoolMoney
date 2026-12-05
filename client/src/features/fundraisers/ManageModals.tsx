@@ -53,8 +53,17 @@ export function WithdrawModal({ fundraiser: f, open, onClose }: ModalProps) {
   );
 }
 function WithdrawForm({ fundraiser: f, onClose }: { fundraiser: FundraiserDetail; onClose: () => void }) {
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<WithdrawFormValues, unknown, WithdrawInput>({ resolver: zodForm(withdrawFormSchema) });
-  const { formError, submit } = useSubmit<WithdrawInput, WithdrawFormValues>((v) => endpoints.withdraw(f.id, v), (v) => `Wypłacono ${formatPLN(v.amount)} do Portfela`, onClose);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<WithdrawFormValues, unknown, WithdrawInput>({ resolver: zodForm(withdrawFormSchema) });
+  const { formError, submit } = useSubmit<WithdrawInput, WithdrawFormValues>(
+    (v) => endpoints.withdraw(f.id, v),
+    (v) => `Wypłacono ${formatPLN(v.amount)} do Portfela`,
+    onClose,
+  );
   return (
     <form onSubmit={handleSubmit(submit(setError))} noValidate className="flex flex-col gap-4">
       <FormError message={formError} />
@@ -75,14 +84,28 @@ function WithdrawForm({ fundraiser: f, onClose }: { fundraiser: FundraiserDetail
 export function DepositModal({ fundraiser: f, open, onClose }: ModalProps) {
   const { user } = useAuth();
   return (
-    <Modal open={open} onClose={onClose} title="Wpłata na zbiórkę" subtitle={`Zwrot środków z Twojego Portfela (dostępne ${formatPLN(user?.wallet.balance ?? 0)}).`}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Wpłata na zbiórkę"
+      subtitle={`Zwrot środków z Twojego Portfela (dostępne ${formatPLN(user?.wallet.balance ?? 0)}).`}
+    >
       <DepositForm fundraiser={f} onClose={onClose} />
     </Modal>
   );
 }
 function DepositForm({ fundraiser: f, onClose }: { fundraiser: FundraiserDetail; onClose: () => void }) {
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<DepositFormValues, unknown, DepositInput>({ resolver: zodForm(depositFormSchema) });
-  const { formError, submit } = useSubmit<DepositInput, DepositFormValues>((v) => endpoints.deposit(f.id, v), (v) => `Wpłacono ${formatPLN(v.amount)} na zbiórkę`, onClose);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<DepositFormValues, unknown, DepositInput>({ resolver: zodForm(depositFormSchema) });
+  const { formError, submit } = useSubmit<DepositInput, DepositFormValues>(
+    (v) => endpoints.deposit(f.id, v),
+    (v) => `Wpłacono ${formatPLN(v.amount)} na zbiórkę`,
+    onClose,
+  );
   return (
     <form onSubmit={handleSubmit(submit(setError))} noValidate className="flex flex-col gap-4">
       <FormError message={formError} />
@@ -108,11 +131,21 @@ function InvoiceForm({ fundraiser: f, onClose }: { fundraiser: FundraiserDetail;
   const toast = useToast();
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
-  const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<InvoiceFormValues, unknown, InvoiceInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<InvoiceFormValues, unknown, InvoiceInput>({
     resolver: zodForm(invoiceFormSchema),
     defaultValues: { issueDate: todayIso(), fileUrl: '' },
   });
-  const { formError, submit } = useSubmit<InvoiceInput, InvoiceFormValues>((v) => endpoints.addInvoice(f.id, v), (v) => `Dodano dokument ${v.title}`, onClose);
+  const { formError, submit } = useSubmit<InvoiceInput, InvoiceFormValues>(
+    (v) => endpoints.addInvoice(f.id, v),
+    (v) => `Dodano dokument ${v.title}`,
+    onClose,
+  );
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -163,7 +196,8 @@ export function CloseFundraiserModal({ fundraiser: f, open, onClose }: ModalProp
   return (
     <Modal open={open} onClose={onClose} title="Zamknąć zbiórkę?" subtitle="Tej operacji nie można cofnąć.">
       <p className="mb-5 text-sm text-muted">
-        Pozostałe saldo <b className="text-fg">{formatPLN(f.balance)}</b> wróci automatycznie do Portfeli rodziców — proporcjonalnie do ich wpłat. Po zamknięciu nie będzie można wpłacać ani wypłacać środków.
+        Pozostałe saldo <b className="text-fg">{formatPLN(f.balance)}</b> wróci automatycznie do Portfeli rodziców — proporcjonalnie do ich wpłat. Po zamknięciu
+        nie będzie można wpłacać ani wypłacać środków.
       </p>
       <div className="flex justify-end gap-3">
         <Button variant="outline" onClick={onClose}>

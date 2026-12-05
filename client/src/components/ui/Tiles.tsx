@@ -6,13 +6,7 @@ export function MiniTiles({ paid, partial, total, className }: { paid: number; p
   return (
     <div className={cn('flex w-[189px] flex-wrap gap-[3px]', className)} aria-label={`Opłacone ${paid} z ${total}`} role="img">
       {Array.from({ length: total }, (_, i) => (
-        <span
-          key={i}
-          className={cn(
-            'size-[13px] rounded-[2.5px]',
-            i < paid ? 'bg-accent' : i < paid + partial ? 'bg-tile-partial' : 'border border-line',
-          )}
-        />
+        <span key={i} className={cn('size-[13px] rounded-[2.5px]', i < paid ? 'bg-accent' : i < paid + partial ? 'bg-tile-partial' : 'border border-line')} />
       ))}
     </div>
   );
@@ -22,7 +16,15 @@ export function MiniTiles({ paid, partial, total, className }: { paid: number; p
  * Big tile with child's initials. PAID = full yellow, PARTIAL = filled from the bottom
  * proportionally to the paid amount, UNPAID = dashed outline.
  */
-export function ChildTile({ label, status, fill, selected, onClick, size = 'lg', title }: {
+export function ChildTile({
+  label,
+  status,
+  fill,
+  selected,
+  onClick,
+  size = 'lg',
+  title,
+}: {
   label: string;
   status: ChildPaymentStatus;
   fill?: number; // 0..1, used for PARTIAL

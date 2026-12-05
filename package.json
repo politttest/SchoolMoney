@@ -9,8 +9,11 @@
   "scripts": {
     "dev:client": "npm run dev -w client",
     "dev:server": "npm run dev -w server",
-    "test": "npm run test -w shared && npm run test -w client",
-    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+    "test": "npm run test -w shared && npm run test -w client && npm run test -w server",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "build": "npm run build -w client",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "allowScripts": {
     "prisma@6.19.3": true,
@@ -19,5 +22,11 @@
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
     "msw@2.15.0": true
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

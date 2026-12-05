@@ -2,7 +2,7 @@
 
 The frontend is finished and calls exactly these endpoints (`client/src/api/endpoints.ts`).
 The **reference implementation** of every endpoint is the MSW mock: `client/src/mocks/handlers.ts`
-(line numbers below). When in doubt, the mock's behaviour wins — the UI tests run against it.
+(line numbers below — if they drift, search the file for the path string, e.g. `/fundraisers/:id/payments`). When in doubt, the mock's behaviour wins — the UI tests run against it.
 
 ## Conventions
 
@@ -44,11 +44,11 @@ Legend — Auth: `—` public, `U` any logged-in user, `T` treasurer of the clas
 
 | Method | Path | Auth | Body (zod) | Response | Mock |
 |---|---|---|---|---|---|
-| POST | `/auth/login` | — | `loginSchema` | `AuthResponse` | 242 |
-| POST | `/auth/register` | — | `registerSchema` | `201 AuthResponse` | 250 |
-| GET | `/auth/me` | U | — | `CurrentUser` | 262 |
-| PATCH | `/me` | U | `profileSchema` | `CurrentUser` | 264 |
-| PUT | `/me/bank-account` | U | `bankAccountSchema` | `CurrentUser` | 272 |
+| POST | `/auth/login` | — | `loginSchema` | `AuthResponse` | 264 |
+| POST | `/auth/register` | — | `registerSchema` | `201 AuthResponse` | 272 |
+| GET | `/auth/me` | U | — | `CurrentUser` | 297 |
+| PATCH | `/me` | U | `profileSchema` | `CurrentUser` | 299 |
+| PUT | `/me/bank-account` | U | `bankAccountSchema` | `CurrentUser` | 308 |
 
 - login: wrong e-mail/password → `401 UNAUTHORIZED "Nieprawidłowy e-mail lub hasło"`; blocked → `403 ACCOUNT_BLOCKED`. E-mail is lower-cased by the schema.
 - register: creates user (role PARENT) **and** its wallet account (`type PARENT`, number from `generateInternalAccountNumber()`). E-mail taken → `409` + `fieldErrors.email = "Ten adres e-mail jest już zajęty"`. If `classCode` given and unknown → `422 INVALID_CLASS_CODE` + `fieldErrors.classCode`. The code itself is NOT used to enrol anyone (the user adds a child next, on /account).
@@ -58,8 +58,8 @@ Legend — Auth: `—` public, `U` any logged-in user, `T` treasurer of the clas
 
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/dashboard` | U | — | `DashboardDto` | 280 |
-| POST | `/payments/pay-all` | U | — | `PaymentResult` | 304 |
+| GET | `/dashboard` | U | — | `DashboardDto` | 316 |
+| POST | `/payments/pay-all` | U | — | `PaymentResult` | 347 |
 
 pay-all: for every ACTIVE, non-blocked fundraiser visible to the user, pay the full remaining amount for each of the user's own participating children (wallet first, then bank — see BUSINESS_RULES §Payment).
 
@@ -67,12 +67,12 @@ pay-all: for every ACTIVE, non-blocked fundraiser visible to the user, pay the f
 
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/children` | U | — | `ChildDto[]` (own children) | 322 |
-| POST | `/children` | U | `childSchema` | `201 ChildDto` | 327 |
-| PATCH | `/children/:id` | owner | `childSchema` | `ChildDto` | 335 |
-| DELETE | `/children/:id` | owner | — | `204` | 344 |
-| POST | `/children/:id/join-class` | owner | `joinClassSchema` | `ChildDto` | 355 |
-| POST | `/children/:id/leave-class` | owner | — | `ChildDto` | 368 |
+| GET | `/children` | U | — | `ChildDto[]` (own children) | 365 |
+| POST | `/children` | U | `childSchema` | `201 ChildDto` | 370 |
+| PATCH | `/children/:id` | owner | `childSchema` | `ChildDto` | 378 |
+| DELETE | `/children/:id` | owner | — | `204` | 387 |
+| POST | `/children/:id/join-class` | owner | `joinClassSchema` | `ChildDto` | 398 |
+| POST | `/children/:id/leave-class` | owner | — | `ChildDto` | 418 |
 
 - DELETE with any transaction referencing the child → `409 CONFLICT`.
 - join-class: unknown/expired/inactive code → `422 INVALID_CLASS_CODE` + `fieldErrors.code = "Kod jest nieprawidłowy lub wygasł"`; child already has ACTIVE enrolment → `409`. Creates enrolment `PENDING`, or `ACTIVE` immediately if the requester is that class's treasurer.
@@ -81,15 +81,15 @@ pay-all: for every ACTIVE, non-blocked fundraiser visible to the user, pay the f
 
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/classes` | U | — | `ClassSummary[]` (classes visible to user) | 379 |
-| POST | `/classes` | U | `createClassSchema` | `201 ClassDetail` | 384 |
-| GET | `/classes/:id` | member | — | `ClassDetail` (`inviteCode` only for treasurer, else `null`) | 393 |
-| GET | `/classes/:id/children` | member | — | `ClassChildRow[]` sorted by last name (pl) | 400 |
-| GET | `/classes/:id/pending` | T | — | `PendingEnrollment[]` | 423 |
-| POST | `/classes/:id/enrollments/:enrollmentId/approve` | T | — | `204` | 437 |
-| POST | `/classes/:id/enrollments/:enrollmentId/reject` | T | — | `204` | 437 |
-| POST | `/classes/:id/invite-code` | T | — | `{ code, expiresAt }` (new code, old deactivated) | 453 |
-| DELETE | `/classes/:id/children/:childId` | T | — | `204` (enrolment → REMOVED) | 461 |
+| GET | `/classes` | U | — | `ClassSummary[]` (classes visible to user) | 429 |
+| POST | `/classes` | U | `createClassSchema` | `201 ClassDetail` | 434 |
+| GET | `/classes/:id` | member | — | `ClassDetail` (`inviteCode` only for treasurer, else `null`) | 443 |
+| GET | `/classes/:id/children` | member | — | `ClassChildRow[]` sorted by last name (pl) | 450 |
+| GET | `/classes/:id/pending` | T | — | `PendingEnrollment[]` | 473 |
+| POST | `/classes/:id/enrollments/:enrollmentId/approve` | T | — | `204` | 492 |
+| POST | `/classes/:id/enrollments/:enrollmentId/reject` | T | — | `204` | 492 |
+| POST | `/classes/:id/invite-code` | T | — | `{ code, expiresAt }` (new code, old deactivated) | 508 |
+| DELETE | `/classes/:id/children/:childId` | T | — | `204` (enrolment → REMOVED) | 516 |
 
 - POST /classes: creator becomes treasurer; generate invite code `"<CLASSNAME up to 4 chars>-XXXX"` (alphabet without 0/O/1/I, must match `CLASS_CODE_RE`); create the class `CLASS_GROUP` conversation with the creator as member.
 - approve: also add the child's parent to the class group conversation.
@@ -98,28 +98,28 @@ pay-all: for every ACTIVE, non-blocked fundraiser visible to the user, pay the f
 
 | Method | Path | Auth | Body / query | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/fundraisers?classId=` | U | optional `classId` | `FundraiserSummary[]` newest first | 472 |
-| POST | `/fundraisers` | T (of `classId`) | `createFundraiserSchema` | `201 FundraiserDetail` | 479 |
-| GET | `/fundraisers/:id` | member | — | `FundraiserDetail` | 508 |
-| PATCH | `/fundraisers/:id` | A, open | `updateFundraiserSchema` | `FundraiserDetail` | 513 |
-| POST | `/fundraisers/:id/close` | A, open | — | `FundraiserDetail` (status CLOSED) | 523 |
-| GET | `/fundraisers/:id/transactions?kind=` | member | `payments` \| `withdrawals` \| `refunds` | `FundraiserTransactionRow[]` | 547 |
-| POST | `/fundraisers/:id/payments` | member, open | `paymentSchema` | `PaymentResult` | 576 |
-| POST | `/fundraisers/:id/payments/:childId/withdraw` | member, open | — | `204` | 585 |
-| POST | `/fundraisers/:id/withdraw` | A, open | `withdrawSchema` | `204` | 600 |
-| POST | `/fundraisers/:id/deposit` | A, open | `depositSchema` | `204` | 612 |
-| POST | `/fundraisers/:id/invoices` | A | `invoiceSchema` | `201 InvoiceDto` | 624 |
+| GET | `/fundraisers?classId=` | U | optional `classId` | `FundraiserSummary[]` newest first | 527 |
+| POST | `/fundraisers` | T (of `classId`) | `createFundraiserSchema` | `201 FundraiserDetail` | 534 |
+| GET | `/fundraisers/:id` | member | — | `FundraiserDetail` | 563 |
+| PATCH | `/fundraisers/:id` | A, open | `updateFundraiserSchema` | `FundraiserDetail` | 568 |
+| POST | `/fundraisers/:id/close` | A, open | — | `FundraiserDetail` (status CLOSED) | 578 |
+| GET | `/fundraisers/:id/transactions?kind=` | member | `payments` \| `withdrawals` \| `refunds` | `FundraiserTransactionRow[]` | 611 |
+| POST | `/fundraisers/:id/payments` | member, open | `paymentSchema` | `PaymentResult` | 640 |
+| POST | `/fundraisers/:id/payments/:childId/withdraw` | member, open | — | `204` | 649 |
+| POST | `/fundraisers/:id/withdraw` | A, open | `withdrawSchema` | `204` | 672 |
+| POST | `/fundraisers/:id/deposit` | A, open | `depositSchema` | `204` | 693 |
+| POST | `/fundraisers/:id/invoices` | A | `invoiceSchema` | `201 InvoiceDto` | 714 |
 
 "member" = user can see the fundraiser's class (treasurer or parent of an ACTIVE child), admin can see all; otherwise `404`.
 "open" = `status = ACTIVE` and not blocked, else `422 FUNDRAISER_CLOSED`.
 `kind` mapping: payments → CONTRIBUTION + CONTRIBUTION_WITHDRAWAL; withdrawals → TREASURER_WITHDRAWAL + TREASURER_DEPOSIT; refunds → REFUND.
-Exact error messages / fieldErrors for payments and withdrawals: see handlers.ts:143 (`validatePayment`) and 600–622.
+Exact error messages / fieldErrors for payments and withdrawals: see handlers.ts:150 (`validatePayment`) and 672–712.
 
 ### Uploads
 
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
-| POST | `/uploads` | U | multipart, field `file` | `201 UploadResult { url }` | 635 |
+| POST | `/uploads` | U | multipart, field `file` | `201 UploadResult { url }` | 725 |
 
 Store under `server/uploads/`, serve statically at `/uploads/<name>`; return `url: "/uploads/<name>"`.
 Limits: images (logo) ≤ `LIMITS.LOGO_MAX_BYTES`, invoices (pdf/jpg/png) ≤ `LIMITS.INVOICE_MAX_BYTES`. Missing file → `400` + `fieldErrors.file`.
@@ -128,10 +128,10 @@ Limits: images (logo) ≤ `LIMITS.LOGO_MAX_BYTES`, invoices (pdf/jpg/png) ≤ `L
 
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/wallet` | U | — | `WalletDto` | 646 |
-| GET | `/wallet/transactions` | U | — | `WalletTransactionRow[]` (signed amounts, newest first) | 653 |
-| POST | `/wallet/top-up` | U | `topUpSchema` | `WalletDto` | 655 |
-| POST | `/wallet/payout` | U | `payoutSchema` | `WalletDto` | 663 |
+| GET | `/wallet` | U | — | `WalletDto` | 736 |
+| GET | `/wallet/transactions` | U | — | `WalletTransactionRow[]` (signed amounts, newest first) | 750 |
+| POST | `/wallet/top-up` | U | `topUpSchema` | `WalletDto` | 752 |
+| POST | `/wallet/payout` | U | `payoutSchema` | `WalletDto` | 772 |
 
 Row labels (title/subtitle per transaction type) — copy from `walletRow()` in `client/src/mocks/selectors.ts`.
 
@@ -139,36 +139,36 @@ Row labels (title/subtitle per transaction type) — copy from `walletRow()` in 
 
 | Method | Path | Auth | Query | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/reports/fundraiser/:id` | member | `from?`, `to?` (`reportQuerySchema`) | `ReportDto` | 672 |
-| GET | `/reports/child/:id` | parent of child or treasurer of its class | same | `ReportDto` | 685 |
-| GET | `/reports/class/:id` | member | same | `ReportDto` | 692 |
+| GET | `/reports/fundraiser/:id` | member | `from?`, `to?` (`reportQuerySchema`) | `ReportDto` | 795 |
+| GET | `/reports/child/:id` | parent of child or treasurer of its class | same | `ReportDto` | 817 |
+| GET | `/reports/class/:id` | member | same | `ReportDto` | 833 |
 
-Row/summary computation: `reportFor()` handlers.ts:159. CSV/PDF export is done in the browser.
+Row/summary computation: `reportFor()` handlers.ts:168. CSV/PDF export is done in the browser.
 
 ### Chat (polling every 4 s, no WebSocket)
 
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
-| GET | `/conversations` | U | — | `ConversationSummary[]` (latest message first) | 703 |
-| GET | `/conversations/contacts` | U | — | `ChatContact[]` | 709 |
-| POST | `/conversations` | U | `startConversationSchema` | `201 ConversationSummary` (reuses existing 1:1) | 725 |
-| GET | `/conversations/:id/messages` | member | — | `ChatMessage[]` oldest first | 740 |
-| POST | `/conversations/:id/messages` | member | `messageSchema` | `201 ChatMessage` | 750 |
-| POST | `/conversations/:id/read` | member | — | `204` (sets `last_read_at`) | 761 |
+| GET | `/conversations` | U | — | `ConversationSummary[]` (latest message first) | 846 |
+| GET | `/conversations/contacts` | U | — | `ChatContact[]` | 852 |
+| POST | `/conversations` | U | `startConversationSchema` | `201 ConversationSummary` (reuses existing 1:1) | 873 |
+| GET | `/conversations/:id/messages` | member | — | `ChatMessage[]` oldest first | 894 |
+| POST | `/conversations/:id/messages` | member | `messageSchema` | `201 ChatMessage` | 911 |
+| POST | `/conversations/:id/read` | member | — | `204` (sets `last_read_at`) | 922 |
 
-Contacts: parents/treasurers of the user's classes; for admin — all treasurers. Conversation type: `ADMIN_TREASURER` if either side is admin, otherwise `DIRECT`. Title/subtitle/unread rules: `conversationSummary()` handlers.ts:204.
+Contacts: parents/treasurers of the user's classes; for admin — all treasurers. Conversation type: `ADMIN_TREASURER` if either side is admin, otherwise `DIRECT`. Title/subtitle/unread rules: `conversationSummary()` handlers.ts:225.
 
 ### Admin (all `ADM`, others → 403 FORBIDDEN)
 
 | Method | Path | Body / query | Response | Mock |
 |---|---|---|---|---|
-| GET | `/admin/stats` | — | `AdminStats` | 770 |
-| GET | `/admin/users?q=&treasurers=true` | — | `AdminUserRow[]` (parents only) | 781 |
-| GET | `/admin/fundraisers?q=` | — | `AdminFundraiserRow[]` | 811 |
-| GET | `/admin/alerts` | — | `AdminAlert[]` | 824 |
-| POST | `/admin/users/:id/block` · `/unblock` | `blockSchema` (block only) | `204` | 836 |
-| POST | `/admin/fundraisers/:id/block` · `/unblock` | `blockSchema` (block only) | `204` | 836 |
-| GET | `/admin/report` | — | `ReportDto` (all classes) | 848 |
+| GET | `/admin/stats` | — | `AdminStats` | 931 |
+| GET | `/admin/users?q=&treasurers=true` | — | `AdminUserRow[]` (parents only) | 942 |
+| GET | `/admin/fundraisers?q=` | — | `AdminFundraiserRow[]` | 972 |
+| GET | `/admin/alerts` | — | `AdminAlert[]` | 993 |
+| POST | `/admin/users/:id/block` · `/unblock` | `blockSchema` (block only) | `204` | 1012 |
+| POST | `/admin/fundraisers/:id/block` · `/unblock` | `blockSchema` (block only) | `204` | 1012 |
+| GET | `/admin/report` | — | `ReportDto` (all classes) | 1024 |
 
 Blocking an admin → `403`. Log every block/unblock in `admin_actions` (reason from body).
 

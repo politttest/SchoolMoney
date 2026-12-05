@@ -27,6 +27,12 @@ export function renderApp(path: string, { as }: { as?: keyof typeof USERS } = {}
 }
 
 /** Money text matcher tolerant to non-breaking spaces: money('1 080,00') */
-export const money = (text: string) => new RegExp(text.replace(/ /g, '\\s').replace(/[.*+?^${}()|[\]\\]/g, (m) => (m === '\\' ? m : `\\${m}`)).replace(/\\\\s/g, '\\s') + '\\s*zł');
+export const money = (text: string) =>
+  new RegExp(
+    text
+      .replace(/ /g, '\\s')
+      .replace(/[.*+?^${}()|[\]\\]/g, (m) => (m === '\\' ? m : `\\${m}`))
+      .replace(/\\\\s/g, '\\s') + '\\s*zł',
+  );
 
 export const findHeading = (name: string | RegExp) => screen.findByRole('heading', { name, level: 1 }, { timeout: 3000 });

@@ -31,8 +31,18 @@ export function Modal({ open, onClose, title, subtitle, children, width = 520 }:
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#172033]/55 px-4 py-10 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} style={{ maxWidth: width }} className="w-full rounded-[20px] bg-card p-7 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#172033]/55 px-4 py-10 sm:items-center"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        style={{ maxWidth: width }}
+        className="w-full rounded-[20px] bg-card p-7 shadow-2xl"
+      >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 id={titleId} className="font-display text-2xl font-bold">

@@ -18,7 +18,11 @@ Already done — do not redo:
 
 - [ ] `npm install` at repo root; `docker compose up db -d` (Postgres on `localhost:5433`).
 - [ ] `cp server/.env.example server/.env`; `npm run db:deploy -w server`.
-- [ ] Add deps to `server`: `jsonwebtoken`, `multer`, `cors` (optional, Vite proxies anyway) + types; dev: `vitest`, `supertest`, `@types/supertest`. Add `"test": "vitest run"` to server/package.json and include `server` in the root `test` script.
+- [ ] Add runtime deps: `npm i jsonwebtoken multer -w server` and `npm i -D @types/jsonwebtoken @types/multer -w server`. (`vitest`, `supertest`, `@types/supertest` are already installed; `npm test` at root already runs server tests; `cors` not needed — Vite and nginx proxy `/api`.)
+- [ ] Server tests (`server/src/**/*.test.ts`, Vitest + supertest on the exported `app`) need a **separate test database**, never the dev one:
+  - locally: create DB `schoolmoney_test` in the compose Postgres and put `DATABASE_URL=...localhost:5433/schoolmoney_test?schema=public` in `server/.env.test`; load it in `server/vitest.config.ts` (`test.env` / dotenv) and run `prisma migrate reset --force --skip-seed` in a `globalSetup`.
+  - CI already provides Postgres with `DATABASE_URL` pointing to `schoolmoney_test` and runs `prisma migrate deploy` before tests.
+  - Each test file seeds what it needs (or truncates tables in `beforeEach`); tests must not depend on order. Use `fileParallelism: false` in the server vitest config to avoid DB races.
 
 ## 1. Infrastructure (`server/src/`)
 
@@ -37,7 +41,7 @@ src/
   dto/*.ts            Prisma rows → shared DTO types (e.g. toCurrentUser, toFundraiserDetail)
   routes/*.ts         auth, me, dashboard, children, classes, fundraisers, uploads, wallet, reports, conversations, admin
 ```
-- [ ] Error middleware: unknown errors → `500` with `{ error: { code: 'INTERNAL', message: 'Błąd serwera' } }` (log the real error). Prisma `P2025` → 404, `P2002` → 409, CHECK violation on balance → 422 `INSUFFICIENT_FUNDS`.
+- [ ] Error middleware: unknown errors → `500` with `{ error: { code: 'INTERNAL_ERROR', message: 'Wystąpił błąd serwera. Spróbuj ponownie.' } }` (log the real error). Prisma `P2025` → 404, `P2002` → 409, CHECK violation on balance → 422 `INSUFFICIENT_FUNDS`.
 - [ ] **BigInt:** Prisma returns `BigInt` for money; DTOs must contain plain `number`. Convert in `dto/*` (`Number(x)` is safe — max amount is well below 2^53). Don't rely on the global `BigInt.prototype.toJSON` hack for DTOs.
 - [ ] Dates: `@db.Date` fields → `YYYY-MM-DD` (`d.toISOString().slice(0,10)`), timestamps → `toISOString()`.
 - [ ] Type every handler response with the shared type, e.g. `res.json(dto satisfies FundraiserDetail)`.
@@ -93,7 +97,7 @@ src/
 ## 7. Wallet, dashboard, reports
 
 - [ ] `/wallet`, `/wallet/transactions` (labels like `walletRow()` in mocks/selectors.ts), top-up, payout.
-- [ ] `/dashboard` (handlers.ts:280), `/payments/pay-all`.
+- [ ] `/dashboard` (handlers.ts:316), `/payments/pay-all`.
 - [ ] `/reports/:type/:id` with `from`/`to` filter (port `reportFor()`).
 
 ## 8. Chat

@@ -35,8 +35,7 @@ export function activeEnrollment(childId: string) {
   return db.enrollments.find((e) => e.childId === childId && e.status !== 'REMOVED');
 }
 
-export const classChildIds = (classId: string) =>
-  db.enrollments.filter((e) => e.classId === classId && e.status === 'ACTIVE').map((e) => e.childId);
+export const classChildIds = (classId: string) => db.enrollments.filter((e) => e.classId === classId && e.status === 'ACTIVE').map((e) => e.childId);
 
 /** Paid for a child in a fundraiser = contributions − contribution withdrawals (refunds at close are not subtracted). */
 export function paidFor(fundraiserId: string, childId: string): number {
@@ -102,8 +101,7 @@ export function toClassDetail(classId: string, viewerId: string): ClassDetail {
   };
 }
 
-const activeFundraisersFor = (childId: string) =>
-  db.fundraisers.filter((f) => f.status === 'ACTIVE' && !f.isBlocked && f.participantIds.includes(childId));
+const activeFundraisersFor = (childId: string) => db.fundraisers.filter((f) => f.status === 'ACTIVE' && !f.isBlocked && f.participantIds.includes(childId));
 
 export function amountDueFor(childId: string): number {
   return activeFundraisersFor(childId).reduce((sum, f) => sum + Math.max(0, f.amountPerChild - paidFor(f.id, childId)), 0);
@@ -129,7 +127,14 @@ export function participants(f: MFundraiser, viewerId: string): FundraiserPartic
   return f.participantIds.map((id) => {
     const child = childById(id)!;
     const paid = paidFor(f.id, id);
-    return { childId: id, firstName: child.firstName, lastName: child.lastName, paid, status: statusFor(paid, f.amountPerChild), isMine: child.parentId === viewerId };
+    return {
+      childId: id,
+      firstName: child.firstName,
+      lastName: child.lastName,
+      paid,
+      status: statusFor(paid, f.amountPerChild),
+      isMine: child.parentId === viewerId,
+    };
   });
 }
 

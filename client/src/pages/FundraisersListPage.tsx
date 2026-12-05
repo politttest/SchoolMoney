@@ -57,7 +57,10 @@ export function FundraisersListPage() {
       ) : isError ? (
         <ErrorState onRetry={refetch} />
       ) : list.length === 0 ? (
-        <EmptyState title="Brak zbiórek" description={selected?.isTreasurer ? 'Utwórz pierwszą zbiórkę dla swojej klasy.' : 'Zbiórki pojawią się, gdy Skarbnik je utworzy.'} />
+        <EmptyState
+          title="Brak zbiórek"
+          description={selected?.isTreasurer ? 'Utwórz pierwszą zbiórkę dla swojej klasy.' : 'Zbiórki pojawią się, gdy Skarbnik je utworzy.'}
+        />
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {list.map((f) => {

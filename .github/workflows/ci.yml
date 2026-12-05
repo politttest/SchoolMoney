@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: schoolmoney
+          POSTGRES_PASSWORD: schoolmoney
+          POSTGRES_DB: schoolmoney_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U schoolmoney"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://schoolmoney:schoolmoney@localhost:5432/schoolmoney_test?schema=public
+      JWT_SECRET: ci-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx -w server prisma generate
+      - run: npx -w server prisma migrate deploy
+      - name: Formatting
+        run: npm run format:check
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests (shared + client UI + server)
+        run: npm test
+      - name: Build frontend
+        run: npm run build

@@ -49,12 +49,14 @@ export const useReport = (type: ReportType, id: string | undefined, q: ReportQue
   useQuery({ queryKey: qk.report(type, id ?? '', q), queryFn: () => endpoints.report(type, id!, q), enabled: !!id });
 /** Chat uses polling (every 4 s) instead of WebSockets — simple and enough for short messages. */
 export const useConversations = () => useQuery({ queryKey: qk.conversations, queryFn: endpoints.conversations, refetchInterval: 4000 });
-export const useMessages = (id?: string) => useQuery({ queryKey: qk.messages(id ?? ''), queryFn: () => endpoints.messages(id!), enabled: !!id, refetchInterval: 4000 });
+export const useMessages = (id?: string) =>
+  useQuery({ queryKey: qk.messages(id ?? ''), queryFn: () => endpoints.messages(id!), enabled: !!id, refetchInterval: 4000 });
 export const useContacts = (enabled: boolean) => useQuery({ queryKey: qk.contacts, queryFn: endpoints.contacts, enabled });
 export const useAdminStats = () => useQuery({ queryKey: [...qk.admin, 'stats'], queryFn: endpoints.adminStats });
 export const useAdminUsers = (q: string, treasurersOnly: boolean) =>
   useQuery({ queryKey: [...qk.admin, 'users', q, treasurersOnly], queryFn: () => endpoints.adminUsers(q || undefined, treasurersOnly) });
-export const useAdminFundraisers = (q: string) => useQuery({ queryKey: [...qk.admin, 'fundraisers', q], queryFn: () => endpoints.adminFundraisers(q || undefined) });
+export const useAdminFundraisers = (q: string) =>
+  useQuery({ queryKey: [...qk.admin, 'fundraisers', q], queryFn: () => endpoints.adminFundraisers(q || undefined) });
 export const useAdminAlerts = () => useQuery({ queryKey: [...qk.admin, 'alerts'], queryFn: endpoints.adminAlerts });
 
 // ───── mutations ─────

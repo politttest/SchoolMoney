@@ -25,7 +25,13 @@ function Hero() {
           {HERO_TILES.map((t) => {
             const dashed = t.endsWith('*');
             return (
-              <span key={t} className={cn('flex size-[72px] items-center justify-center rounded-[8px] font-mono text-[15px] font-medium', dashed ? 'border-[1.5px] border-dashed border-on-accent' : 'bg-[#101c3d] text-[#e89b0c]')}>
+              <span
+                key={t}
+                className={cn(
+                  'flex size-[72px] items-center justify-center rounded-[8px] font-mono text-[15px] font-medium',
+                  dashed ? 'border-[1.5px] border-dashed border-on-accent' : 'bg-[#101c3d] text-[#e89b0c]',
+                )}
+              >
                 {t.replace('*', '')}
               </span>
             );
@@ -36,7 +42,9 @@ function Hero() {
           <br />
           to jedna kratka.
         </p>
-        <p className="mt-6 max-w-md text-[17px] leading-relaxed">Zbiórki klasowe bez gonienia za gotówką. Widzisz, kto zapłacił, za kogo i na co poszły pieniądze.</p>
+        <p className="mt-6 max-w-md text-[17px] leading-relaxed">
+          Zbiórki klasowe bez gonienia za gotówką. Widzisz, kto zapłacił, za kogo i na co poszły pieniądze.
+        </p>
       </div>
     </aside>
   );
@@ -47,14 +55,19 @@ function LoginForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
       const user = await login(values);
       const from = (location.state as { from?: string } | null)?.from;
-      navigate(user.role === 'ADMIN' ? '/admin' : from ?? '/', { replace: true });
+      navigate(user.role === 'ADMIN' ? '/admin' : (from ?? '/'), { replace: true });
     } catch (e) {
       setFormError(applyApiError(e, setError));
     }
@@ -89,7 +102,12 @@ function RegisterForm() {
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RegisterInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: { classCode: '' },
   });

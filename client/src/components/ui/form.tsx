@@ -55,27 +55,34 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   return <select ref={ref} className={controlClass(rest['aria-invalid'] === true, cn('appearance-auto', className))} {...rest} />;
 });
 
-export const Checkbox = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; error?: string }>(
-  function Checkbox({ label, error, className, ...rest }, ref) {
-    const id = useId();
-    return (
-      <div className={cn('flex flex-col gap-1', className)}>
-        <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 text-[13px] text-muted">
-          <span className="relative inline-flex size-5 shrink-0">
-            <input ref={ref} id={id} type="checkbox" className="peer size-5 cursor-pointer appearance-none rounded-[5px] border border-line bg-card checked:border-accent checked:bg-accent" {...rest} />
-            <Check className="pointer-events-none absolute inset-0.5 hidden size-4 text-on-accent peer-checked:block" strokeWidth={3} aria-hidden />
-          </span>
-          {label}
-        </label>
-        {error && (
-          <p role="alert" className="text-[12px] font-medium text-danger">
-            {error}
-          </p>
-        )}
-      </div>
-    );
-  },
-);
+export const Checkbox = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; error?: string }>(function Checkbox(
+  { label, error, className, ...rest },
+  ref,
+) {
+  const id = useId();
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5 text-[13px] text-muted">
+        <span className="relative inline-flex size-5 shrink-0">
+          <input
+            ref={ref}
+            id={id}
+            type="checkbox"
+            className="peer size-5 cursor-pointer appearance-none rounded-[5px] border border-line bg-card checked:border-accent checked:bg-accent"
+            {...rest}
+          />
+          <Check className="pointer-events-none absolute inset-0.5 hidden size-4 text-on-accent peer-checked:block" strokeWidth={3} aria-hidden />
+        </span>
+        {label}
+      </label>
+      {error && (
+        <p role="alert" className="text-[12px] font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+});
 
 /** Switch used for "Wpłaty w częściach". */
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
@@ -100,7 +107,13 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
 }
 
 /** Two-option segmented control ("Logowanie | Rejestracja", "Całość | Część kwoty"). */
-export function Segmented<T extends string>({ value, options, onChange, className, label }: {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  className,
+  label,
+}: {
   value: T;
   options: { value: T; label: ReactNode }[];
   onChange: (v: T) => void;

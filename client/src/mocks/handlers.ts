@@ -134,18 +134,27 @@ function payFromWalletAndBank(user: MUser, f: MFundraiser, childId: string, amou
   const fromBank = amount - fromWallet;
   if (fromBank > 0) {
     if (!user.externalIban) fail(422, 'NO_BANK_ACCOUNT', 'Brakuje środków w Portfelu. Dodaj rachunek bankowy w „Moje konto”.');
-    addTx({ type: 'TOP_UP', fromAccountId: EXTERNAL_ACCOUNT_ID, toAccountId: user.walletAccountId, amount: fromBank, initiatedById: user.id, title: 'Przelew z rachunku bankowego' });
+    addTx({
+      type: 'TOP_UP',
+      fromAccountId: EXTERNAL_ACCOUNT_ID,
+      toAccountId: user.walletAccountId,
+      amount: fromBank,
+      initiatedById: user.id,
+      title: 'Przelew z rachunku bankowego',
+    });
   }
   addTx({ type: 'CONTRIBUTION', fromAccountId: user.walletAccountId, toAccountId: f.accountId, amount, fundraiserId: f.id, childId, initiatedById: user.id });
   return { paidAmount: amount, fromWallet, fromBank, walletBalance: balanceOf(user.walletAccountId) };
 }
 
 function validatePayment(f: MFundraiser, childId: string, amount: number) {
-  if (!f.participantIds.includes(childId)) fail(400, 'VALIDATION_ERROR', 'To dziecko nie uczestniczy w tej zbiórce', { childId: 'Wybierz dziecko z tej klasy' });
+  if (!f.participantIds.includes(childId))
+    fail(400, 'VALIDATION_ERROR', 'To dziecko nie uczestniczy w tej zbiórce', { childId: 'Wybierz dziecko z tej klasy' });
   const remaining = f.amountPerChild - paidFor(f.id, childId);
   if (remaining <= 0) fail(409, 'CONFLICT', 'Za to dziecko zbiórka jest już opłacona');
   if (amount > remaining) fail(400, 'VALIDATION_ERROR', 'Kwota większa niż pozostało do zapłaty', { amount: `Maksymalnie ${formatPLN(remaining)}` });
-  if (!f.allowPartialPayments && amount !== remaining) fail(400, 'VALIDATION_ERROR', 'Ta zbiórka nie pozwala na wpłaty w częściach', { amount: 'Wpłać pełną kwotę' });
+  if (!f.allowPartialPayments && amount !== remaining)
+    fail(400, 'VALIDATION_ERROR', 'Ta zbiórka nie pozwala na wpłaty w częściach', { amount: 'Wpłać pełną kwotę' });
 }
 
 const ok = <T extends DefaultBodyType>(data: T, status = 200) => {
@@ -194,11 +203,23 @@ function reportFor(title: string, subtitle: string, txs: MTransaction[], missing
       default:
         operation = t.title ?? t.type;
     }
-    return { id: t.id, date: t.createdAt, operation: f && !title.includes(f.title) ? `${f.title}: ${operation}` : operation, person: `${who.firstName} ${who.lastName}`, amount };
+    return {
+      id: t.id,
+      date: t.createdAt,
+      operation: f && !title.includes(f.title) ? `${f.title}: ${operation}` : operation,
+      person: `${who.firstName} ${who.lastName}`,
+      amount,
+    };
   });
   const balance = paidIn - withdrawn;
   const generatedAt = new Date().toISOString();
-  return { title, subtitle: `${subtitle} · wygenerowano ${new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}`, generatedAt, summary: { paidIn, withdrawn, balance, missing }, rows };
+  return {
+    title,
+    subtitle: `${subtitle} · wygenerowano ${new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    generatedAt,
+    summary: { paidIn, withdrawn, balance, missing },
+    rows,
+  };
 }
 
 function conversationSummary(convId: string, viewer: MUser): ConversationSummary {
@@ -224,7 +245,8 @@ function conversationSummary(convId: string, viewer: MUser): ConversationSummary
     type: c.type,
     title,
     subtitle,
-    lastMessage: last && lastSender ? { content: last.content, senderName: lastSender.id === viewer.id ? 'Ty' : lastSender.firstName, createdAt: last.createdAt } : null,
+    lastMessage:
+      last && lastSender ? { content: last.content, senderName: lastSender.id === viewer.id ? 'Ty' : lastSender.firstName, createdAt: last.createdAt } : null,
     unreadCount: msgs.filter((m) => m.senderId !== viewer.id && m.createdAt > lastRead).length,
   };
 }
@@ -249,12 +271,25 @@ export const handlers = [
 
   http.post(`${API}/auth/register`, async ({ request }) => {
     const input = await body(request, registerSchema);
-    if (db.users.some((u) => u.email === input.email)) fail(409, 'CONFLICT', 'Konto z tym adresem e-mail już istnieje', { email: 'Ten adres e-mail jest już zajęty' });
-    if (input.classCode && !db.classes.some((c) => c.code === input.classCode)) fail(422, 'INVALID_CLASS_CODE', 'Nie znaleziono klasy o tym kodzie', { classCode: 'Nie znaleziono klasy o tym kodzie' });
+    if (db.users.some((u) => u.email === input.email))
+      fail(409, 'CONFLICT', 'Konto z tym adresem e-mail już istnieje', { email: 'Ten adres e-mail jest już zajęty' });
+    if (input.classCode && !db.classes.some((c) => c.code === input.classCode))
+      fail(422, 'INVALID_CLASS_CODE', 'Nie znaleziono klasy o tym kodzie', { classCode: 'Nie znaleziono klasy o tym kodzie' });
     const id = newId('u');
     const walletAccountId = `acc-${id}`;
     db.accounts.push({ id: walletAccountId, type: 'PARENT', number: generateInternalAccountNumber() });
-    const user: MUser = { id, email: input.email, password: input.password, firstName: input.firstName, lastName: input.lastName, phone: null, role: 'PARENT', isBlocked: false, walletAccountId, externalIban: null };
+    const user: MUser = {
+      id,
+      email: input.email,
+      password: input.password,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phone: null,
+      role: 'PARENT',
+      isBlocked: false,
+      walletAccountId,
+      externalIban: null,
+    };
     db.users.push(user);
     return ok({ token: `mock-token-${user.id}`, user: toCurrentUser(user) }, 201);
   }),
@@ -264,7 +299,8 @@ export const handlers = [
   http.patch(`${API}/me`, async ({ request }) => {
     const user = auth(request);
     const input = await body(request, profileSchema);
-    if (db.users.some((u) => u.email === input.email && u.id !== user.id)) fail(409, 'CONFLICT', 'Ten adres e-mail jest już zajęty', { email: 'Ten adres e-mail jest już zajęty' });
+    if (db.users.some((u) => u.email === input.email && u.id !== user.id))
+      fail(409, 'CONFLICT', 'Ten adres e-mail jest już zajęty', { email: 'Ten adres e-mail jest już zajęty' });
     Object.assign(user, { firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.phone ?? null });
     return ok(toCurrentUser(user));
   }),
@@ -282,11 +318,16 @@ export const handlers = [
     const myChildren = db.children.filter((c) => c.parentId === user.id);
     const due = visibleFundraisers(user.id)
       .filter((f) => f.status === 'ACTIVE' && !f.isBlocked)
-      .map((f) => ({ f, due: f.participantIds.filter((id) => childById(id)?.parentId === user.id).reduce((s, id) => s + Math.max(0, f.amountPerChild - paidFor(f.id, id)), 0) }))
+      .map((f) => ({
+        f,
+        due: f.participantIds.filter((id) => childById(id)?.parentId === user.id).reduce((s, id) => s + Math.max(0, f.amountPerChild - paidFor(f.id, id)), 0),
+      }))
       .filter((x) => x.due > 0);
     const year = String(new Date().getFullYear());
     const myContribs = db.transactions.filter((t) => t.type === 'CONTRIBUTION' && t.initiatedById === user.id && t.createdAt.startsWith(year));
-    const lastRefund = db.transactions.filter((t) => t.type === 'REFUND' && t.toAccountId === user.walletAccountId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const lastRefund = db.transactions
+      .filter((t) => t.type === 'REFUND' && t.toAccountId === user.walletAccountId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     const dto: DashboardDto = {
       amountDue: due.reduce((s, x) => s + x.due, 0),
       dueFundraisers: due.length,
@@ -295,8 +336,10 @@ export const handlers = [
       paidFundraisersThisYear: new Set(myContribs.map((t) => t.fundraiserId)).size,
       childrenCount: myChildren.length,
       walletBalance: balanceOf(user.walletAccountId),
-      lastRefundTitle: lastRefund ? fundraiserById(lastRefund.fundraiserId!)?.title ?? null : null,
-      recentOperations: walletRows(user).filter((r) => r.type !== 'TOP_UP').slice(0, 5),
+      lastRefundTitle: lastRefund ? (fundraiserById(lastRefund.fundraiserId!)?.title ?? null) : null,
+      recentOperations: walletRows(user)
+        .filter((r) => r.type !== 'TOP_UP')
+        .slice(0, 5),
     };
     return ok(dto);
   }),
@@ -358,10 +401,17 @@ export const handlers = [
     if (!child || child.parentId !== user.id) fail(404, 'NOT_FOUND', 'Nie znaleziono dziecka');
     const { code } = await body(request, joinClassSchema);
     const cls = db.classes.find((c) => c.code === code);
-    if (!cls || (cls.codeExpiresAt && cls.codeExpiresAt < new Date().toISOString().slice(0, 10))) fail(422, 'INVALID_CLASS_CODE', 'Kod jest nieprawidłowy lub wygasł', { code: 'Kod jest nieprawidłowy lub wygasł' });
+    if (!cls || (cls.codeExpiresAt && cls.codeExpiresAt < new Date().toISOString().slice(0, 10)))
+      fail(422, 'INVALID_CLASS_CODE', 'Kod jest nieprawidłowy lub wygasł', { code: 'Kod jest nieprawidłowy lub wygasł' });
     if (activeEnrollment(child.id)) fail(409, 'CONFLICT', 'Dziecko jest już przypisane do klasy. Najpierw je wypisz.');
     // the treasurer's own child is approved immediately, others wait for confirmation
-    db.enrollments.push({ id: newId('en'), childId: child.id, classId: cls.id, status: cls.treasurerId === user.id ? 'ACTIVE' : 'PENDING', requestedAt: new Date().toISOString() });
+    db.enrollments.push({
+      id: newId('en'),
+      childId: child.id,
+      classId: cls.id,
+      status: cls.treasurerId === user.id ? 'ACTIVE' : 'PENDING',
+      requestedAt: new Date().toISOString(),
+    });
     return ok(toChildDto(child, user.id));
   }),
 
@@ -429,7 +479,12 @@ export const handlers = [
         .filter((e) => e.classId === id && e.status === 'PENDING')
         .map((e) => {
           const child = childById(e.childId)!;
-          return { enrollmentId: e.id, child: { id: child.id, firstName: child.firstName, lastName: child.lastName }, parent: person(userById(child.parentId)!), requestedAt: e.requestedAt };
+          return {
+            enrollmentId: e.id,
+            child: { id: child.id, firstName: child.firstName, lastName: child.lastName },
+            parent: person(userById(child.parentId)!),
+            requestedAt: e.requestedAt,
+          };
         }),
     );
   }),
@@ -538,7 +593,16 @@ export const handlers = [
     payers.forEach(([payerId, paid], i) => {
       const share = i === payers.length - 1 ? left : Math.floor((balance * paid) / totalPaid);
       left -= share;
-      if (share > 0) addTx({ type: 'REFUND', fromAccountId: f.accountId, toAccountId: userById(payerId)!.walletAccountId, amount: share, fundraiserId: f.id, initiatedById: user.id, title: `Zwrot: ${f.title}` });
+      if (share > 0)
+        addTx({
+          type: 'REFUND',
+          fromAccountId: f.accountId,
+          toAccountId: userById(payerId)!.walletAccountId,
+          amount: share,
+          fundraiserId: f.id,
+          initiatedById: user.id,
+          title: `Zwrot: ${f.title}`,
+        });
     });
     f.status = 'CLOSED';
     return ok(toFundraiserDetail(f, user.id));
@@ -592,7 +656,15 @@ export const handlers = [
       .filter((t) => t.fundraiserId === f.id && t.childId === childId && t.initiatedById === user.id)
       .reduce((s, t) => s + (t.type === 'CONTRIBUTION' ? t.amount : t.type === 'CONTRIBUTION_WITHDRAWAL' ? -t.amount : 0), 0);
     if (mine <= 0) fail(409, 'CONFLICT', 'Nie masz wpłat do wycofania za to dziecko');
-    addTx({ type: 'CONTRIBUTION_WITHDRAWAL', fromAccountId: f.accountId, toAccountId: user.walletAccountId, amount: mine, fundraiserId: f.id, childId, initiatedById: user.id });
+    addTx({
+      type: 'CONTRIBUTION_WITHDRAWAL',
+      fromAccountId: f.accountId,
+      toAccountId: user.walletAccountId,
+      amount: mine,
+      fundraiserId: f.id,
+      childId,
+      initiatedById: user.id,
+    });
     persist();
     return new HttpResponse(null, { status: 204 });
   }),
@@ -603,8 +675,17 @@ export const handlers = [
     requireManage(f, user);
     requireOpen(f);
     const { amount, title } = await body(request, withdrawSchema);
-    if (amount > balanceOf(f.accountId)) fail(422, 'INSUFFICIENT_FUNDS', 'Na koncie zbiórki nie ma tyle środków', { amount: `Saldo zbiórki: ${formatPLN(balanceOf(f.accountId))}` });
-    addTx({ type: 'TREASURER_WITHDRAWAL', fromAccountId: f.accountId, toAccountId: user.walletAccountId, amount, fundraiserId: f.id, initiatedById: user.id, title });
+    if (amount > balanceOf(f.accountId))
+      fail(422, 'INSUFFICIENT_FUNDS', 'Na koncie zbiórki nie ma tyle środków', { amount: `Saldo zbiórki: ${formatPLN(balanceOf(f.accountId))}` });
+    addTx({
+      type: 'TREASURER_WITHDRAWAL',
+      fromAccountId: f.accountId,
+      toAccountId: user.walletAccountId,
+      amount,
+      fundraiserId: f.id,
+      initiatedById: user.id,
+      title,
+    });
     persist();
     return new HttpResponse(null, { status: 204 });
   }),
@@ -615,8 +696,17 @@ export const handlers = [
     requireManage(f, user);
     requireOpen(f);
     const { amount } = await body(request, depositSchema);
-    if (amount > balanceOf(user.walletAccountId)) fail(422, 'INSUFFICIENT_FUNDS', 'Masz za mało środków w Portfelu', { amount: `W Portfelu: ${formatPLN(balanceOf(user.walletAccountId))}` });
-    addTx({ type: 'TREASURER_DEPOSIT', fromAccountId: user.walletAccountId, toAccountId: f.accountId, amount, fundraiserId: f.id, initiatedById: user.id, title: 'Zwrot środków na zbiórkę' });
+    if (amount > balanceOf(user.walletAccountId))
+      fail(422, 'INSUFFICIENT_FUNDS', 'Masz za mało środków w Portfelu', { amount: `W Portfelu: ${formatPLN(balanceOf(user.walletAccountId))}` });
+    addTx({
+      type: 'TREASURER_DEPOSIT',
+      fromAccountId: user.walletAccountId,
+      toAccountId: f.accountId,
+      amount,
+      fundraiserId: f.id,
+      initiatedById: user.id,
+      title: 'Zwrot środków na zbiórkę',
+    });
     persist();
     return new HttpResponse(null, { status: 204 });
   }),
@@ -646,8 +736,15 @@ export const handlers = [
   http.get(`${API}/wallet`, ({ request }) => {
     const user = auth(request);
     const month = new Date().toISOString().slice(0, 7);
-    const refunds = db.transactions.filter((t) => t.type === 'REFUND' && t.toAccountId === user.walletAccountId && t.createdAt.startsWith(month)).reduce((s, t) => s + t.amount, 0);
-    return ok({ accountNumber: db.accounts.find((a) => a.id === user.walletAccountId)!.number, balance: balanceOf(user.walletAccountId), externalIban: user.externalIban, refundsThisMonth: refunds });
+    const refunds = db.transactions
+      .filter((t) => t.type === 'REFUND' && t.toAccountId === user.walletAccountId && t.createdAt.startsWith(month))
+      .reduce((s, t) => s + t.amount, 0);
+    return ok({
+      accountNumber: db.accounts.find((a) => a.id === user.walletAccountId)!.number,
+      balance: balanceOf(user.walletAccountId),
+      externalIban: user.externalIban,
+      refundsThisMonth: refunds,
+    });
   }),
 
   http.get(`${API}/wallet/transactions`, ({ request }) => ok(walletRows(auth(request)))),
@@ -656,16 +753,42 @@ export const handlers = [
     const user = auth(request);
     const { amount } = await body(request, topUpSchema);
     if (!user.externalIban) fail(422, 'NO_BANK_ACCOUNT', 'Najpierw dodaj rachunek bankowy w „Moje konto”');
-    addTx({ type: 'TOP_UP', fromAccountId: EXTERNAL_ACCOUNT_ID, toAccountId: user.walletAccountId, amount, initiatedById: user.id, title: 'Doładowanie Portfela' });
-    return ok({ accountNumber: db.accounts.find((a) => a.id === user.walletAccountId)!.number, balance: balanceOf(user.walletAccountId), externalIban: user.externalIban, refundsThisMonth: 0 });
+    addTx({
+      type: 'TOP_UP',
+      fromAccountId: EXTERNAL_ACCOUNT_ID,
+      toAccountId: user.walletAccountId,
+      amount,
+      initiatedById: user.id,
+      title: 'Doładowanie Portfela',
+    });
+    return ok({
+      accountNumber: db.accounts.find((a) => a.id === user.walletAccountId)!.number,
+      balance: balanceOf(user.walletAccountId),
+      externalIban: user.externalIban,
+      refundsThisMonth: 0,
+    });
   }),
 
   http.post(`${API}/wallet/payout`, async ({ request }) => {
     const user = auth(request);
     const { iban, amount } = await body(request, payoutSchema);
-    if (amount > balanceOf(user.walletAccountId)) fail(422, 'INSUFFICIENT_FUNDS', 'Masz za mało środków w Portfelu', { amount: `Dostępne: ${formatPLN(balanceOf(user.walletAccountId))}` });
-    addTx({ type: 'EXTERNAL_PAYOUT', fromAccountId: user.walletAccountId, toAccountId: EXTERNAL_ACCOUNT_ID, amount, initiatedById: user.id, externalIban: iban, title: 'Przelew zewnętrzny' });
-    return ok({ accountNumber: db.accounts.find((a) => a.id === user.walletAccountId)!.number, balance: balanceOf(user.walletAccountId), externalIban: user.externalIban, refundsThisMonth: 0 });
+    if (amount > balanceOf(user.walletAccountId))
+      fail(422, 'INSUFFICIENT_FUNDS', 'Masz za mało środków w Portfelu', { amount: `Dostępne: ${formatPLN(balanceOf(user.walletAccountId))}` });
+    addTx({
+      type: 'EXTERNAL_PAYOUT',
+      fromAccountId: user.walletAccountId,
+      toAccountId: EXTERNAL_ACCOUNT_ID,
+      amount,
+      initiatedById: user.id,
+      externalIban: iban,
+      title: 'Przelew zewnętrzny',
+    });
+    return ok({
+      accountNumber: db.accounts.find((a) => a.id === user.walletAccountId)!.number,
+      balance: balanceOf(user.walletAccountId),
+      externalIban: user.externalIban,
+      refundsThisMonth: 0,
+    });
   }),
 
   // ── reports ──
@@ -680,20 +803,40 @@ export const handlers = [
       const f = getFundraiser(id, user);
       const { paidIn } = fundraiserTotals(f);
       const txs = db.transactions.filter((t) => t.fundraiserId === f.id && t.type !== 'TOP_UP' && t.type !== 'EXTERNAL_PAYOUT');
-      return ok(reportFor(`Raport zbiórki: ${f.title}`, `Klasa ${classById(f.classId)!.name}`, txs, Math.max(0, f.amountPerChild * f.participantIds.length - paidIn), from, to));
+      return ok(
+        reportFor(
+          `Raport zbiórki: ${f.title}`,
+          `Klasa ${classById(f.classId)!.name}`,
+          txs,
+          Math.max(0, f.amountPerChild * f.participantIds.length - paidIn),
+          from,
+          to,
+        ),
+      );
     }
     if (params.type === 'child') {
       const child = childById(id);
       const e = child ? db.enrollments.find((x) => x.childId === child.id && x.status === 'ACTIVE') : undefined;
       if (!child || (child.parentId !== user.id && !(e && isTreasurer(user.id, e.classId)))) fail(404, 'NOT_FOUND', 'Nie znaleziono dziecka');
       const txs = db.transactions.filter((t) => t.childId === child.id && ['CONTRIBUTION', 'CONTRIBUTION_WITHDRAWAL', 'REFUND'].includes(t.type));
-      return ok(reportFor(`Raport dziecka: ${child.firstName} ${child.lastName}`, e ? `Klasa ${classById(e.classId)!.name}` : 'Bez klasy', txs, amountDueFor(child.id), from, to));
+      return ok(
+        reportFor(
+          `Raport dziecka: ${child.firstName} ${child.lastName}`,
+          e ? `Klasa ${classById(e.classId)!.name}` : 'Bez klasy',
+          txs,
+          amountDueFor(child.id),
+          from,
+          to,
+        ),
+      );
     }
     if (params.type === 'class') {
       if (!userClassIds(user.id).includes(id)) fail(404, 'NOT_FOUND', 'Nie znaleziono klasy');
       const fIds = new Set(db.fundraisers.filter((f) => f.classId === id).map((f) => f.id));
       const txs = db.transactions.filter((t) => t.fundraiserId && fIds.has(t.fundraiserId) && t.type !== 'TOP_UP' && t.type !== 'EXTERNAL_PAYOUT');
-      const missing = db.fundraisers.filter((f) => fIds.has(f.id) && f.status === 'ACTIVE').reduce((s, f) => s + Math.max(0, f.amountPerChild * f.participantIds.length - fundraiserTotals(f).paidIn), 0);
+      const missing = db.fundraisers
+        .filter((f) => fIds.has(f.id) && f.status === 'ACTIVE')
+        .reduce((s, f) => s + Math.max(0, f.amountPerChild * f.participantIds.length - fundraiserTotals(f).paidIn), 0);
       return ok(reportFor(`Raport klasy ${classById(id)!.name}`, classById(id)!.schoolName, txs, missing, from, to));
     }
     fail(404, 'NOT_FOUND', 'Nieznany typ raportu');
@@ -716,7 +859,12 @@ export const handlers = [
       for (const id of ids) {
         if (id === user.id || contacts.has(id)) continue;
         const u = userById(id)!;
-        contacts.set(id, { userId: id, firstName: u.firstName, lastName: u.lastName, subtitle: `${cls.treasurerId === id ? 'Skarbnik' : 'Rodzic'} · Klasa ${cls.name}` });
+        contacts.set(id, {
+          userId: id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          subtitle: `${cls.treasurerId === id ? 'Skarbnik' : 'Rodzic'} · Klasa ${cls.name}`,
+        });
       }
     }
     return ok([...contacts.values()].sort((a, b) => a.lastName.localeCompare(b.lastName, 'pl')));
@@ -731,7 +879,13 @@ export const handlers = [
     let conv = db.conversations.find((c) => c.type === type && c.memberIds.length === 2 && c.memberIds.includes(user.id) && c.memberIds.includes(other.id));
     if (!conv) {
       const treasurerClass = db.classes.find((c) => c.treasurerId === (user.role === 'ADMIN' ? other.id : user.id));
-      conv = { id: newId('conv'), type, classId: type === 'ADMIN_TREASURER' ? treasurerClass?.id ?? null : null, memberIds: [user.id, other.id], lastRead: {} };
+      conv = {
+        id: newId('conv'),
+        type,
+        classId: type === 'ADMIN_TREASURER' ? (treasurerClass?.id ?? null) : null,
+        memberIds: [user.id, other.id],
+        lastRead: {},
+      };
       db.conversations.push(conv);
     }
     return ok(conversationSummary(conv.id, user), 201);
@@ -743,7 +897,14 @@ export const handlers = [
     const msgs: ChatMessage[] = db.messages
       .filter((m) => m.conversationId === conv.id)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .map((m) => ({ id: m.id, conversationId: m.conversationId, sender: person(userById(m.senderId)!), content: m.content, createdAt: m.createdAt, isMine: m.senderId === user.id }));
+      .map((m) => ({
+        id: m.id,
+        conversationId: m.conversationId,
+        sender: person(userById(m.senderId)!),
+        content: m.content,
+        createdAt: m.createdAt,
+        isMine: m.senderId === user.id,
+      }));
     return ok(msgs);
   }),
 
@@ -816,7 +977,15 @@ export const handlers = [
         .filter((f) => !q || f.title.toLowerCase().includes(q))
         .map((f) => {
           const t = userById(f.authorId)!;
-          return { id: f.id, title: f.title, className: classById(f.classId)!.name, treasurerName: `${t.firstName} ${t.lastName}`, balance: balanceOf(f.accountId), status: f.status, isBlocked: f.isBlocked };
+          return {
+            id: f.id,
+            title: f.title,
+            className: classById(f.classId)!.name,
+            treasurerName: `${t.firstName} ${t.lastName}`,
+            balance: balanceOf(f.accountId),
+            status: f.status,
+            isBlocked: f.isBlocked,
+          };
         }),
     );
   }),
@@ -827,9 +996,16 @@ export const handlers = [
     for (const f of db.fundraisers) {
       const hasWithdrawal = db.transactions.some((t) => t.fundraiserId === f.id && t.type === 'TREASURER_WITHDRAWAL');
       if (hasWithdrawal && !db.invoices.some((i) => i.fundraiserId === f.id))
-        alerts.push({ id: `a-f-${f.id}`, title: `Zbiórka „${f.title}” · ${classById(f.classId)!.name}`, description: 'Wypłata bez faktury', targetType: 'FUNDRAISER', targetId: f.id });
+        alerts.push({
+          id: `a-f-${f.id}`,
+          title: `Zbiórka „${f.title}” · ${classById(f.classId)!.name}`,
+          description: 'Wypłata bez faktury',
+          targetType: 'FUNDRAISER',
+          targetId: f.id,
+        });
     }
-    for (const u of db.users.filter((x) => x.isBlocked)) alerts.push({ id: `a-u-${u.id}`, title: `Konto ${u.firstName} ${u.lastName}`, description: 'Zablokowane', targetType: 'USER', targetId: u.id });
+    for (const u of db.users.filter((x) => x.isBlocked))
+      alerts.push({ id: `a-u-${u.id}`, title: `Konto ${u.firstName} ${u.lastName}`, description: 'Zablokowane', targetType: 'USER', targetId: u.id });
     return ok(alerts);
   }),
 
@@ -848,7 +1024,9 @@ export const handlers = [
   http.get(`${API}/admin/report`, ({ request }) => {
     admin(request);
     const txs = db.transactions.filter((t) => t.fundraiserId && t.type !== 'TOP_UP' && t.type !== 'EXTERNAL_PAYOUT');
-    const missing = db.fundraisers.filter((f) => f.status === 'ACTIVE').reduce((s, f) => s + Math.max(0, f.amountPerChild * f.participantIds.length - fundraiserTotals(f).paidIn), 0);
+    const missing = db.fundraisers
+      .filter((f) => f.status === 'ACTIVE')
+      .reduce((s, f) => s + Math.max(0, f.amountPerChild * f.participantIds.length - fundraiserTotals(f).paidIn), 0);
     return ok(reportFor('Raport systemowy', 'Wszystkie klasy i zbiórki', txs, missing));
   }),
 ];

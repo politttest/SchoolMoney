@@ -107,7 +107,11 @@ function UsersTable({ q, treasurersOnly, onToggle }: { q: string; treasurersOnly
             <Td className="text-muted">{u.classNames.join(', ') || '—'}</Td>
             <Td>{u.isBlocked ? <Badge tone="danger">Zablokowany</Badge> : <Badge tone="success">Aktywny</Badge>}</Td>
             <Td className="text-right">
-              <Button size="sm" variant={u.isBlocked ? 'soft' : 'danger'} onClick={() => onToggle({ kind: 'user', id: u.id, name: `${u.firstName} ${u.lastName}`, blocked: u.isBlocked })}>
+              <Button
+                size="sm"
+                variant={u.isBlocked ? 'soft' : 'danger'}
+                onClick={() => onToggle({ kind: 'user', id: u.id, name: `${u.firstName} ${u.lastName}`, blocked: u.isBlocked })}
+              >
                 {u.isBlocked ? 'Odblokuj' : 'Zablokuj'}
               </Button>
             </Td>
@@ -150,9 +154,21 @@ function FundraisersTable({ q, onToggle }: { q: string; onToggle: (t: BlockTarge
             <Td className="text-muted">{f.className}</Td>
             <Td className="text-muted">{f.treasurerName}</Td>
             <Td className="text-right font-semibold">{formatPLN(f.balance)}</Td>
-            <Td className="pl-3">{f.isBlocked ? <Badge tone="danger">Zablokowana</Badge> : f.status === 'ACTIVE' ? <Badge tone="success">Aktywna</Badge> : <Badge>Zamknięta</Badge>}</Td>
+            <Td className="pl-3">
+              {f.isBlocked ? (
+                <Badge tone="danger">Zablokowana</Badge>
+              ) : f.status === 'ACTIVE' ? (
+                <Badge tone="success">Aktywna</Badge>
+              ) : (
+                <Badge>Zamknięta</Badge>
+              )}
+            </Td>
             <Td className="text-right">
-              <Button size="sm" variant={f.isBlocked ? 'soft' : 'danger'} onClick={() => onToggle({ kind: 'fundraiser', id: f.id, name: f.title, blocked: f.isBlocked })}>
+              <Button
+                size="sm"
+                variant={f.isBlocked ? 'soft' : 'danger'}
+                onClick={() => onToggle({ kind: 'fundraiser', id: f.id, name: f.title, blocked: f.isBlocked })}
+              >
                 {f.isBlocked ? 'Odblokuj' : 'Zablokuj'}
               </Button>
             </Td>
@@ -213,7 +229,11 @@ export function AdminPage() {
               <Input aria-label="Szukaj" placeholder="Szukaj" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
             </div>
           </div>
-          {tab === 'fundraisers' ? <FundraisersTable q={q} onToggle={setTarget} /> : <UsersTable q={q} treasurersOnly={tab === 'treasurers'} onToggle={setTarget} />}
+          {tab === 'fundraisers' ? (
+            <FundraisersTable q={q} onToggle={setTarget} />
+          ) : (
+            <UsersTable q={q} treasurersOnly={tab === 'treasurers'} onToggle={setTarget} />
+          )}
         </Card>
 
         <aside className="flex flex-col gap-4">
@@ -224,7 +244,13 @@ export function AdminPage() {
             </div>
             {(conversations.data ?? []).slice(0, 3).map((c) => (
               <Link key={c.id} to={`/admin/contact/${c.id}`} className="flex items-center gap-3 rounded-[8px] hover:bg-raised">
-                <Avatar text={c.title.split(' ').map((w) => w[0]).join('').slice(0, 2)} />
+                <Avatar
+                  text={c.title
+                    .split(' ')
+                    .map((w) => w[0])
+                    .join('')
+                    .slice(0, 2)}
+                />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">
                     {c.title} · {c.subtitle.replace('Skarbnik · ', '')}

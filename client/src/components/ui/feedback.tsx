@@ -12,7 +12,11 @@ const tones: Record<BadgeTone, string> = {
 };
 
 export function Badge({ tone = 'yellow', children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
-  return <span className={cn('inline-flex items-center rounded-[6px] px-[9px] py-[3px] text-xs font-semibold whitespace-nowrap', tones[tone], className)}>{children}</span>;
+  return (
+    <span className={cn('inline-flex items-center rounded-[6px] px-[9px] py-[3px] text-xs font-semibold whitespace-nowrap', tones[tone], className)}>
+      {children}
+    </span>
+  );
 }
 
 export function Avatar({ text, size = 36, square, className }: { text: string; size?: number; square?: boolean; className?: string }) {

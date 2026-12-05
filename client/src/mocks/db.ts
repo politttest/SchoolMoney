@@ -54,7 +54,13 @@ export type MTransaction = {
   createdAt: string;
 };
 export type MInvoice = { id: string; fundraiserId: string; title: string; amount: number; issueDate: string; fileUrl: string; createdAt: string };
-export type MConversation = { id: string; type: 'CLASS_GROUP' | 'DIRECT' | 'ADMIN_TREASURER'; classId: string | null; memberIds: string[]; lastRead: Record<string, string> };
+export type MConversation = {
+  id: string;
+  type: 'CLASS_GROUP' | 'DIRECT' | 'ADMIN_TREASURER';
+  classId: string | null;
+  memberIds: string[];
+  lastRead: Record<string, string>;
+};
 export type MMessage = { id: string; conversationId: string; senderId: string; content: string; createdAt: string };
 
 export type MockDb = {
@@ -79,16 +85,43 @@ export const newId = (prefix: string) => `${prefix}-${++seq}`;
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 function seed(): MockDb {
-  const db: MockDb = { users: [], accounts: [], classes: [], children: [], enrollments: [], fundraisers: [], transactions: [], invoices: [], conversations: [], messages: [] };
+  const db: MockDb = {
+    users: [],
+    accounts: [],
+    classes: [],
+    children: [],
+    enrollments: [],
+    fundraisers: [],
+    transactions: [],
+    invoices: [],
+    conversations: [],
+    messages: [],
+  };
   db.accounts.push({ id: EXTERNAL_ACCOUNT_ID, type: 'EXTERNAL_WORLD', number: 'EXTERNAL' });
 
   let accNo = 0;
   const addUser = (id: string, firstName: string, lastName: string, extra: Partial<MUser> = {}) => {
     const walletAccountId = `acc-${id}`;
     accNo += 1;
-    db.accounts.push({ id: walletAccountId, type: 'PARENT', number: `SM${String(10 + accNo).padStart(2, '0')}10200000${String(77413390 + accNo * 7919).padStart(8, '0')}${String(2214 + accNo).padStart(4, '0')}` });
+    db.accounts.push({
+      id: walletAccountId,
+      type: 'PARENT',
+      number: `SM${String(10 + accNo).padStart(2, '0')}10200000${String(77413390 + accNo * 7919).padStart(8, '0')}${String(2214 + accNo).padStart(4, '0')}`,
+    });
     const email = `${firstName}.${lastName}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l') + '@example.com';
-    const user: MUser = { id, email, password: MOCK_PASSWORD, firstName, lastName, phone: null, role: 'PARENT', isBlocked: false, walletAccountId, externalIban: 'PL10114020040000360275310042', ...extra };
+    const user: MUser = {
+      id,
+      email,
+      password: MOCK_PASSWORD,
+      firstName,
+      lastName,
+      phone: null,
+      role: 'PARENT',
+      isBlocked: false,
+      walletAccountId,
+      externalIban: 'PL10114020040000360275310042',
+      ...extra,
+    };
     db.users.push(user);
     return user;
   };
@@ -104,9 +137,33 @@ function seed(): MockDb {
 
   // ── classes ──
   db.classes.push(
-    { id: 'c-3b', name: '3B', schoolName: 'Szkoła Podstawowa nr 12 w Łodzi', schoolYear: '2026/27', treasurerId: marta.id, code: '3B-K7QX', codeExpiresAt: '2026-12-31' },
-    { id: 'c-1a', name: '1A', schoolName: 'Szkoła Podstawowa nr 12 w Łodzi', schoolYear: '2026/27', treasurerId: krystyna.id, code: '1A-M2PD', codeExpiresAt: null },
-    { id: 'c-2c', name: '2C', schoolName: 'Szkoła Podstawowa nr 5 w Łodzi', schoolYear: '2026/27', treasurerId: robert.id, code: '2C-R8TB', codeExpiresAt: null },
+    {
+      id: 'c-3b',
+      name: '3B',
+      schoolName: 'Szkoła Podstawowa nr 12 w Łodzi',
+      schoolYear: '2026/27',
+      treasurerId: marta.id,
+      code: '3B-K7QX',
+      codeExpiresAt: '2026-12-31',
+    },
+    {
+      id: 'c-1a',
+      name: '1A',
+      schoolName: 'Szkoła Podstawowa nr 12 w Łodzi',
+      schoolYear: '2026/27',
+      treasurerId: krystyna.id,
+      code: '1A-M2PD',
+      codeExpiresAt: null,
+    },
+    {
+      id: 'c-2c',
+      name: '2C',
+      schoolName: 'Szkoła Podstawowa nr 5 w Łodzi',
+      schoolYear: '2026/27',
+      treasurerId: robert.id,
+      code: '2C-R8TB',
+      codeExpiresAt: null,
+    },
   );
 
   const addChild = (classId: string, parent: MUser, firstName: string, lastName: string, birthDate: string, status: MEnrollment['status'] = 'ACTIVE') => {
@@ -118,12 +175,30 @@ function seed(): MockDb {
 
   // 3B — 24 children, initials exactly like the Figma tile grid
   const kids3b: [string, string, string, string?][] = [
-    ['Zofia', 'Nowak', '2018-03-14'], ['Adam', 'Kaczmarek', '2018-07-02', 'Ewa'], ['Blanka', 'Wójcik', '2018-11-29', 'Paweł'], ['Michał', 'Pawłowski', '2018-05-10', 'Olga'],
-    ['Julia', 'Lis', '2018-02-21', 'Kamil'], ['Oskar', 'Sowa', '2018-08-08', 'Beata'], ['Hanna', 'Dąbrowska', '2018-01-30', 'Piotr'], ['Filip', 'Mazur', '2018-06-17', 'Iwona'],
-    ['Lena', 'Zając', '2018-04-04', 'Marek'], ['Igor', 'Kowal', '2018-09-12', 'Agata'], ['Tymon', 'Grabowski', '2018-10-05', 'Rafał'], ['Natalia', 'Czarnecka', '2018-12-01', 'Monika'],
-    ['Wiktor', 'Baran', '2018-03-27', 'Łukasz'], ['Emilia', 'Rutkowska', '2018-07-19', 'Joanna'], ['Kacper', 'Jankowski', '2018-05-23', 'Marcin'], ['Pola', 'Adamczyk', '2018-02-11', 'Dorota'],
-    ['Dawid', 'Rogalski', '2018-08-30', 'Sławomir'], ['Maria', 'Tomczak', '2018-01-08', 'Jan'], ['Szymon', 'Wróbel', '2018-11-11', 'Edyta'], ['Gabriel', 'Hajduk', '2018-05-21', 'Anna'],
-    ['Alicja', 'Olszewska', '2018-09-26', 'Grzegorz'], ['Rafał', 'Fijałkowski', '2018-06-06', 'Magda'], ['Celina', 'Lewandowska', '2018-04-15', 'Tomasz'], ['Yuki', 'Urban', '2018-10-28', 'Kenji'],
+    ['Zofia', 'Nowak', '2018-03-14'],
+    ['Adam', 'Kaczmarek', '2018-07-02', 'Ewa'],
+    ['Blanka', 'Wójcik', '2018-11-29', 'Paweł'],
+    ['Michał', 'Pawłowski', '2018-05-10', 'Olga'],
+    ['Julia', 'Lis', '2018-02-21', 'Kamil'],
+    ['Oskar', 'Sowa', '2018-08-08', 'Beata'],
+    ['Hanna', 'Dąbrowska', '2018-01-30', 'Piotr'],
+    ['Filip', 'Mazur', '2018-06-17', 'Iwona'],
+    ['Lena', 'Zając', '2018-04-04', 'Marek'],
+    ['Igor', 'Kowal', '2018-09-12', 'Agata'],
+    ['Tymon', 'Grabowski', '2018-10-05', 'Rafał'],
+    ['Natalia', 'Czarnecka', '2018-12-01', 'Monika'],
+    ['Wiktor', 'Baran', '2018-03-27', 'Łukasz'],
+    ['Emilia', 'Rutkowska', '2018-07-19', 'Joanna'],
+    ['Kacper', 'Jankowski', '2018-05-23', 'Marcin'],
+    ['Pola', 'Adamczyk', '2018-02-11', 'Dorota'],
+    ['Dawid', 'Rogalski', '2018-08-30', 'Sławomir'],
+    ['Maria', 'Tomczak', '2018-01-08', 'Jan'],
+    ['Szymon', 'Wróbel', '2018-11-11', 'Edyta'],
+    ['Gabriel', 'Hajduk', '2018-05-21', 'Anna'],
+    ['Alicja', 'Olszewska', '2018-09-26', 'Grzegorz'],
+    ['Rafał', 'Fijałkowski', '2018-06-06', 'Magda'],
+    ['Celina', 'Lewandowska', '2018-04-15', 'Tomasz'],
+    ['Yuki', 'Urban', '2018-10-28', 'Kenji'],
   ];
   const c3b = kids3b.map(([fn, ln, bd, parentFirst]) => {
     const parentLast = ln.endsWith('ska') ? ln.replace(/ska$/, 'ski') : ln.endsWith('cka') ? ln.replace(/cka$/, 'cki') : ln;
@@ -141,13 +216,38 @@ function seed(): MockDb {
 
   // 1A — Kuba (Marta's son) + 21 others
   const kuba = addChild('c-1a', marta, 'Jakub', 'Nowak', '2020-09-30');
-  const names1a = ['Ola', 'Staś', 'Nina', 'Antek', 'Zuzia', 'Leon', 'Maja', 'Franek', 'Hela', 'Ignacy', 'Lilka', 'Bruno', 'Tosia', 'Janek', 'Iga', 'Borys', 'Ida', 'Kuba', 'Mila', 'Olek', 'Ewka'];
+  const names1a = [
+    'Ola',
+    'Staś',
+    'Nina',
+    'Antek',
+    'Zuzia',
+    'Leon',
+    'Maja',
+    'Franek',
+    'Hela',
+    'Ignacy',
+    'Lilka',
+    'Bruno',
+    'Tosia',
+    'Janek',
+    'Iga',
+    'Borys',
+    'Ida',
+    'Kuba',
+    'Mila',
+    'Olek',
+    'Ewka',
+  ];
   const c1a = names1a.map((fn, i) => addChild('c-1a', krystyna, fn, ['Lis', 'Kos', 'Mróz', 'Bąk'][i % 4], '2020-05-15'));
   // 2C — a few children of Robert's class
   const c2c = ['Ala', 'Bartek', 'Celka'].map((fn) => addChild('c-2c', robert, fn, 'Bielak', '2019-04-04'));
 
   // ── fundraisers ──
-  const addFundraiser = (f: Omit<MFundraiser, 'id' | 'accountId' | 'createdAt' | 'isBlocked' | 'status' | 'logoUrl'> & Partial<MFundraiser>, number: string) => {
+  const addFundraiser = (
+    f: Omit<MFundraiser, 'id' | 'accountId' | 'createdAt' | 'isBlocked' | 'status' | 'logoUrl'> & Partial<MFundraiser>,
+    number: string,
+  ) => {
     const id = newId('f');
     const accountId = `acc-${id}`;
     db.accounts.push({ id: accountId, type: 'FUNDRAISER', number });
@@ -164,12 +264,40 @@ function seed(): MockDb {
   const userById = (id: string) => db.users.find((u) => u.id === id)!;
   /** Parent pays for a child: auto top-up from bank, then contribution (same flow as the real API). */
   const pay = (f: MFundraiser, child: MChild, amount: number, createdAt: string, payer = userById(child.parentId)) => {
-    tx({ type: 'TOP_UP', fromAccountId: EXTERNAL_ACCOUNT_ID, toAccountId: payer.walletAccountId, amount, initiatedById: payer.id, title: 'Przelew z rachunku bankowego', createdAt });
-    tx({ type: 'CONTRIBUTION', fromAccountId: payer.walletAccountId, toAccountId: f.accountId, amount, fundraiserId: f.id, childId: child.id, initiatedById: payer.id, createdAt });
+    tx({
+      type: 'TOP_UP',
+      fromAccountId: EXTERNAL_ACCOUNT_ID,
+      toAccountId: payer.walletAccountId,
+      amount,
+      initiatedById: payer.id,
+      title: 'Przelew z rachunku bankowego',
+      createdAt,
+    });
+    tx({
+      type: 'CONTRIBUTION',
+      fromAccountId: payer.walletAccountId,
+      toAccountId: f.accountId,
+      amount,
+      fundraiserId: f.id,
+      childId: child.id,
+      initiatedById: payer.id,
+      createdAt,
+    });
   };
 
   const theatre = addFundraiser(
-    { classId: 'c-3b', authorId: marta.id, title: 'Spektakl w teatrze lalek', goal: 'Bilety na spektakl „Calineczka” w Teatrze Arlekin', description: 'Wyjście całej klasy do teatru lalek, w cenie bilet i przejazd.', amountPerChild: 4500, startDate: '2026-11-16', endDate: '2026-12-18', allowPartialPayments: true, participantIds: c3b.map((c) => c.id) },
+    {
+      classId: 'c-3b',
+      authorId: marta.id,
+      title: 'Spektakl w teatrze lalek',
+      goal: 'Bilety na spektakl „Calineczka” w Teatrze Arlekin',
+      description: 'Wyjście całej klasy do teatru lalek, w cenie bilet i przejazd.',
+      amountPerChild: 4500,
+      startDate: '2026-11-16',
+      endDate: '2026-12-18',
+      allowPartialPayments: true,
+      participantIds: c3b.map((c) => c.id),
+    },
     'SM2210200000331290457781',
   );
   const partialKids = new Set(['Zofia', 'Maria']);
@@ -180,47 +308,165 @@ function seed(): MockDb {
     if (partialKids.has(child.firstName)) pay(theatre, child, 2000, child.firstName === 'Zofia' ? '2026-11-20T18:42:00.000Z' : '2026-11-18T20:17:00.000Z');
     else pay(theatre, child, 4500, child.firstName === 'Adam' ? '2026-11-19T12:05:00.000Z' : `2026-11-${day}T1${i % 10}:00:00.000Z`);
   });
-  tx({ type: 'TREASURER_WITHDRAWAL', fromAccountId: theatre.accountId, toAccountId: marta.walletAccountId, amount: 30000, fundraiserId: theatre.id, initiatedById: marta.id, title: 'Zaliczka za teatr, FV 118/2026', createdAt: '2026-11-19T15:00:00.000Z' });
-  tx({ type: 'EXTERNAL_PAYOUT', fromAccountId: marta.walletAccountId, toAccountId: EXTERNAL_ACCOUNT_ID, amount: 30000, initiatedById: marta.id, externalIban: 'PL61109010140000071219812874', title: 'Teatr Arlekin — zaliczka', createdAt: '2026-11-19T15:30:00.000Z' });
-  db.invoices.push({ id: newId('inv'), fundraiserId: theatre.id, title: 'FV 118/2026 zaliczka', amount: 30000, issueDate: '2026-11-19', fileUrl: '/uploads/fv-118-2026.pdf', createdAt: '2026-11-19T15:10:00.000Z' });
+  tx({
+    type: 'TREASURER_WITHDRAWAL',
+    fromAccountId: theatre.accountId,
+    toAccountId: marta.walletAccountId,
+    amount: 30000,
+    fundraiserId: theatre.id,
+    initiatedById: marta.id,
+    title: 'Zaliczka za teatr, FV 118/2026',
+    createdAt: '2026-11-19T15:00:00.000Z',
+  });
+  tx({
+    type: 'EXTERNAL_PAYOUT',
+    fromAccountId: marta.walletAccountId,
+    toAccountId: EXTERNAL_ACCOUNT_ID,
+    amount: 30000,
+    initiatedById: marta.id,
+    externalIban: 'PL61109010140000071219812874',
+    title: 'Teatr Arlekin — zaliczka',
+    createdAt: '2026-11-19T15:30:00.000Z',
+  });
+  db.invoices.push({
+    id: newId('inv'),
+    fundraiserId: theatre.id,
+    title: 'FV 118/2026 zaliczka',
+    amount: 30000,
+    issueDate: '2026-11-19',
+    fileUrl: '/uploads/fv-118-2026.pdf',
+    createdAt: '2026-11-19T15:10:00.000Z',
+  });
 
   const gifts = addFundraiser(
-    { classId: 'c-1a', authorId: krystyna.id, title: 'Prezenty na Mikołajki', goal: 'Drobne prezenty dla całej klasy', description: null, amountPerChild: 3000, startDate: '2026-11-20', endDate: '2026-12-04', allowPartialPayments: false, participantIds: [kuba.id, ...c1a.map((c) => c.id)] },
+    {
+      classId: 'c-1a',
+      authorId: krystyna.id,
+      title: 'Prezenty na Mikołajki',
+      goal: 'Drobne prezenty dla całej klasy',
+      description: null,
+      amountPerChild: 3000,
+      startDate: '2026-11-20',
+      endDate: '2026-12-04',
+      allowPartialPayments: false,
+      participantIds: [kuba.id, ...c1a.map((c) => c.id)],
+    },
     'SM6110200000901244770031',
   );
   c1a.slice(0, 11).forEach((child, i) => pay(gifts, child, 3000, `2026-11-2${i % 9}T09:00:00.000Z`));
 
   const trip = addFundraiser(
-    { classId: 'c-3b', authorId: marta.id, title: 'Wycieczka do Sandomierza', goal: 'Dwudniowa wycieczka klasowa', description: 'Autokar, nocleg, przewodnik i ubezpieczenie.', amountPerChild: 18000, startDate: '2026-09-15', endDate: '2026-12-20', allowPartialPayments: true, participantIds: c3b.map((c) => c.id) },
+    {
+      classId: 'c-3b',
+      authorId: marta.id,
+      title: 'Wycieczka do Sandomierza',
+      goal: 'Dwudniowa wycieczka klasowa',
+      description: 'Autokar, nocleg, przewodnik i ubezpieczenie.',
+      amountPerChild: 18000,
+      startDate: '2026-09-15',
+      endDate: '2026-12-20',
+      allowPartialPayments: true,
+      participantIds: c3b.map((c) => c.id),
+    },
     'SM3310200000552190018842',
   );
   c3b.forEach((child, i) => pay(trip, child, 18000, `2026-10-0${1 + (i % 5)}T10:00:00.000Z`));
 
   const cinema = addFundraiser(
-    { classId: 'c-3b', authorId: marta.id, title: 'Kino', goal: 'Seans „Mały Książę” w kinie', description: null, amountPerChild: 3000, startDate: '2026-10-10', endDate: '2026-11-20', allowPartialPayments: true, participantIds: c3b.map((c) => c.id) },
+    {
+      classId: 'c-3b',
+      authorId: marta.id,
+      title: 'Kino',
+      goal: 'Seans „Mały Książę” w kinie',
+      description: null,
+      amountPerChild: 3000,
+      startDate: '2026-10-10',
+      endDate: '2026-11-20',
+      allowPartialPayments: true,
+      participantIds: c3b.map((c) => c.id),
+    },
     'SM5010200000118844201977',
   );
   c3b.forEach((child) => pay(cinema, child, 3000, '2026-10-15T10:00:00.000Z'));
   // tickets were cheaper: treasurer spent 15 zł/child, on close the rest was refunded to payers
-  tx({ type: 'TREASURER_WITHDRAWAL', fromAccountId: cinema.accountId, toAccountId: marta.walletAccountId, amount: 36000, fundraiserId: cinema.id, initiatedById: marta.id, title: 'Bilety do kina', createdAt: '2026-11-15T10:00:00.000Z' });
-  tx({ type: 'EXTERNAL_PAYOUT', fromAccountId: marta.walletAccountId, toAccountId: EXTERNAL_ACCOUNT_ID, amount: 36000, initiatedById: marta.id, externalIban: 'PL61109010140000071219812874', title: 'Kino Bałtyk — bilety', createdAt: '2026-11-15T11:00:00.000Z' });
+  tx({
+    type: 'TREASURER_WITHDRAWAL',
+    fromAccountId: cinema.accountId,
+    toAccountId: marta.walletAccountId,
+    amount: 36000,
+    fundraiserId: cinema.id,
+    initiatedById: marta.id,
+    title: 'Bilety do kina',
+    createdAt: '2026-11-15T10:00:00.000Z',
+  });
+  tx({
+    type: 'EXTERNAL_PAYOUT',
+    fromAccountId: marta.walletAccountId,
+    toAccountId: EXTERNAL_ACCOUNT_ID,
+    amount: 36000,
+    initiatedById: marta.id,
+    externalIban: 'PL61109010140000071219812874',
+    title: 'Kino Bałtyk — bilety',
+    createdAt: '2026-11-15T11:00:00.000Z',
+  });
   c3b.forEach((child) => {
     const parent = userById(child.parentId);
-    tx({ type: 'REFUND', fromAccountId: cinema.accountId, toAccountId: parent.walletAccountId, amount: 1500, fundraiserId: cinema.id, childId: child.id, initiatedById: marta.id, title: 'Zwrot: kino', createdAt: '2026-11-22T09:00:00.000Z' });
+    tx({
+      type: 'REFUND',
+      fromAccountId: cinema.accountId,
+      toAccountId: parent.walletAccountId,
+      amount: 1500,
+      fundraiserId: cinema.id,
+      childId: child.id,
+      initiatedById: marta.id,
+      title: 'Zwrot: kino',
+      createdAt: '2026-11-22T09:00:00.000Z',
+    });
   });
   cinema.status = 'CLOSED';
   // other parents already moved their refunds out; Marta keeps 15 zł in the wallet (Figma)
-  c3b.filter((c) => c.parentId !== marta.id).forEach((child) => {
-    const parent = userById(child.parentId);
-    tx({ type: 'EXTERNAL_PAYOUT', fromAccountId: parent.walletAccountId, toAccountId: EXTERNAL_ACCOUNT_ID, amount: 1500, initiatedById: parent.id, externalIban: parent.externalIban, title: 'Wypłata zwrotu', createdAt: '2026-11-23T09:00:00.000Z' });
-  });
+  c3b
+    .filter((c) => c.parentId !== marta.id)
+    .forEach((child) => {
+      const parent = userById(child.parentId);
+      tx({
+        type: 'EXTERNAL_PAYOUT',
+        fromAccountId: parent.walletAccountId,
+        toAccountId: EXTERNAL_ACCOUNT_ID,
+        amount: 1500,
+        initiatedById: parent.id,
+        externalIban: parent.externalIban,
+        title: 'Wypłata zwrotu',
+        createdAt: '2026-11-23T09:00:00.000Z',
+      });
+    });
 
   const fair = addFundraiser(
-    { classId: 'c-2c', authorId: robert.id, title: 'Kiermasz', goal: 'Materiały na kiermasz świąteczny', description: null, amountPerChild: 2000, startDate: '2026-11-01', endDate: '2026-12-10', allowPartialPayments: true, participantIds: c2c.map((c) => c.id) },
+    {
+      classId: 'c-2c',
+      authorId: robert.id,
+      title: 'Kiermasz',
+      goal: 'Materiały na kiermasz świąteczny',
+      description: null,
+      amountPerChild: 2000,
+      startDate: '2026-11-01',
+      endDate: '2026-12-10',
+      allowPartialPayments: true,
+      participantIds: c2c.map((c) => c.id),
+    },
     'SM7810200000660011223344',
   );
   c2c.forEach((child) => pay(fair, child, 2000, '2026-11-05T10:00:00.000Z'));
-  tx({ type: 'TREASURER_WITHDRAWAL', fromAccountId: fair.accountId, toAccountId: robert.walletAccountId, amount: 6000, fundraiserId: fair.id, initiatedById: robert.id, title: 'Materiały', createdAt: '2026-11-10T10:00:00.000Z' });
+  tx({
+    type: 'TREASURER_WITHDRAWAL',
+    fromAccountId: fair.accountId,
+    toAccountId: robert.walletAccountId,
+    amount: 6000,
+    fundraiserId: fair.id,
+    initiatedById: robert.id,
+    title: 'Materiały',
+    createdAt: '2026-11-10T10:00:00.000Z',
+  });
   fair.isBlocked = true;
 
   // ── chat ──
@@ -236,14 +482,38 @@ function seed(): MockDb {
     { id: 'conv-admin-robert', type: 'ADMIN_TREASURER', classId: 'c-2c', memberIds: [admin.id, robert.id], lastRead: {} },
   );
   db.messages.push(
-    { id: newId('m'), conversationId: 'conv-3b', senderId: ewa.id, content: 'Dzień dobry, czy zaliczka za teatr została już wpłacona?', createdAt: minutesAgo(65) },
-    { id: newId('m'), conversationId: 'conv-3b', senderId: marta.id, content: 'Tak, 300 zł poszło w czwartek. Faktura jest w zakładce zbiórki.', createdAt: minutesAgo(63) },
+    {
+      id: newId('m'),
+      conversationId: 'conv-3b',
+      senderId: ewa.id,
+      content: 'Dzień dobry, czy zaliczka za teatr została już wpłacona?',
+      createdAt: minutesAgo(65),
+    },
+    {
+      id: newId('m'),
+      conversationId: 'conv-3b',
+      senderId: marta.id,
+      content: 'Tak, 300 zł poszło w czwartek. Faktura jest w zakładce zbiórki.',
+      createdAt: minutesAgo(63),
+    },
     { id: newId('m'), conversationId: 'conv-3b', senderId: jan.id, content: 'Super. Resztę za Marysię dopłacę w piątek.', createdAt: minutesAgo(10) },
     { id: newId('m'), conversationId: 'conv-3b', senderId: jan.id, content: 'Resztę dopłacę w piątek', createdAt: minutesAgo(9) },
     { id: newId('m'), conversationId: 'conv-ewa', senderId: ewa.id, content: 'Dziękuję za informację!', createdAt: minutesAgo(60 * 26) },
     { id: newId('m'), conversationId: 'conv-jan', senderId: jan.id, content: 'Dopłacę resztę w piątek', createdAt: '2026-11-21T18:00:00.000Z' },
-    { id: newId('m'), conversationId: 'conv-admin-marta', senderId: admin.id, content: 'Twoje konto Skarbnika jest aktywne', createdAt: '2026-11-16T10:00:00.000Z' },
-    { id: newId('m'), conversationId: 'conv-admin-marta', senderId: marta.id, content: 'Pytanie o zwrot po zamknięciu zbiórki — czy dzieje się automatycznie?', createdAt: minutesAgo(120) },
+    {
+      id: newId('m'),
+      conversationId: 'conv-admin-marta',
+      senderId: admin.id,
+      content: 'Twoje konto Skarbnika jest aktywne',
+      createdAt: '2026-11-16T10:00:00.000Z',
+    },
+    {
+      id: newId('m'),
+      conversationId: 'conv-admin-marta',
+      senderId: marta.id,
+      content: 'Pytanie o zwrot po zamknięciu zbiórki — czy dzieje się automatycznie?',
+      createdAt: minutesAgo(120),
+    },
     { id: newId('m'), conversationId: 'conv-admin-robert', senderId: robert.id, content: 'Proszę o wyjaśnienie blokady', createdAt: minutesAgo(200) },
   );
 

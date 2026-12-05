@@ -35,7 +35,13 @@ export function NavTabs({ items }: { items: NavItem[] }) {
 
 export function IconButton({ label, onClick, children }: { label: string; onClick?: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="flex size-[38px] items-center justify-center rounded-[8px] border border-line text-fg transition hover:bg-raised">
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex size-[38px] items-center justify-center rounded-[8px] border border-line text-fg transition hover:bg-raised"
+    >
       {children}
     </button>
   );
@@ -75,7 +81,13 @@ export function UserMenu({ subtitle, accountPath }: { subtitle: string; accountP
       label="Menu użytkownika"
       align="right"
       trigger={({ toggle, open }) => (
-        <button type="button" onClick={toggle} aria-expanded={open} aria-label="Menu użytkownika" className={cn('flex items-center gap-2 rounded-[8px] px-2 py-[3px] transition hover:bg-raised', open && 'bg-raised')}>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-label="Menu użytkownika"
+          className={cn('flex items-center gap-2 rounded-[8px] px-2 py-[3px] transition hover:bg-raised', open && 'bg-raised')}
+        >
           <Avatar text={initials(user.firstName, user.lastName)} />
           <span className="hidden flex-col text-left leading-tight lg:flex">
             <span className="text-[13px] font-semibold">

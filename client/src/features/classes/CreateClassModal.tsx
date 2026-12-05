@@ -22,7 +22,13 @@ export function CreateClassModal({ open, onClose, onCreated }: { open: boolean; 
   const toast = useToast();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<CreateClassInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateClassInput>({
     resolver: zodResolver(createClassSchema),
     defaultValues: { name: '', schoolName: '', schoolYear: defaultSchoolYear() },
   });

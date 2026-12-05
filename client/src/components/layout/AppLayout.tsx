@@ -16,7 +16,13 @@ function ClassSelector() {
       <Dropdown
         label="Wybór klasy"
         trigger={({ toggle, open }) => (
-          <button type="button" onClick={toggle} aria-expanded={open} aria-label="Wybór klasy" className="flex items-center gap-1.5 rounded-[8px] bg-raised px-2.5 py-[7px] text-[13px] font-semibold whitespace-nowrap">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-label="Wybór klasy"
+            className="flex items-center gap-1.5 rounded-[8px] bg-raised px-2.5 py-[7px] text-[13px] font-semibold whitespace-nowrap"
+          >
             {selected ? `Klasa ${selected.name}` : 'Brak klasy'}
             <ChevronDown className="size-4" />
           </button>
@@ -25,7 +31,12 @@ function ClassSelector() {
         {(close) => (
           <>
             {classes.map((c) => (
-              <MenuItem key={c.id} active={c.id === selected?.id} icon={c.id === selected?.id ? <Check className="size-4" /> : <span className="size-4" />} onClick={() => (select(c.id), close())}>
+              <MenuItem
+                key={c.id}
+                active={c.id === selected?.id}
+                icon={c.id === selected?.id ? <Check className="size-4" /> : <span className="size-4" />}
+                onClick={() => (select(c.id), close())}
+              >
                 Klasa {c.name}
                 <span className="ml-auto text-xs text-muted">{c.isTreasurer ? 'Skarbnik' : c.schoolName}</span>
               </MenuItem>
@@ -59,7 +70,11 @@ function ParentTopBar() {
       nav={<NavTabs items={nav} />}
       right={
         <>
-          <Link to="/wallet" aria-label="Portfel" className="hidden items-center gap-[7px] rounded-[8px] border border-line px-3 py-[9px] text-[13px] font-semibold transition hover:bg-raised sm:flex">
+          <Link
+            to="/wallet"
+            aria-label="Portfel"
+            className="hidden items-center gap-[7px] rounded-[8px] border border-line px-3 py-[9px] text-[13px] font-semibold transition hover:bg-raised sm:flex"
+          >
             <Wallet className="size-4" />
             {formatPLN(user?.wallet.balance ?? 0)}
           </Link>

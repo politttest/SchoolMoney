@@ -30,7 +30,15 @@ export function PaymentModal({ fundraiserId, open, onClose, initialChildId }: Pr
   );
 }
 
-function PaymentForm({ fundraiser: f, initialChildId, onDone }: { fundraiser: NonNullable<ReturnType<typeof useFundraiser>['data']>; initialChildId?: string; onDone: () => void }) {
+function PaymentForm({
+  fundraiser: f,
+  initialChildId,
+  onDone,
+}: {
+  fundraiser: NonNullable<ReturnType<typeof useFundraiser>['data']>;
+  initialChildId?: string;
+  onDone: () => void;
+}) {
   const { user } = useAuth();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -51,7 +59,15 @@ function PaymentForm({ fundraiser: f, initialChildId, onDone }: { fundraiser: No
     [],
   );
 
-  const { register, handleSubmit, setValue, watch, setError, clearErrors, formState: { errors, isSubmitting } } = useForm<PaymentFormValues, unknown, PaymentInput>({
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<PaymentFormValues, unknown, PaymentInput>({
     resolver,
     defaultValues: { childId, mode: 'full', partialAmount: '' },
   });
@@ -95,7 +111,10 @@ function PaymentForm({ fundraiser: f, initialChildId, onDone }: { fundraiser: No
             type="button"
             aria-pressed={!otherMode && childId === p.childId}
             onClick={() => selectChild(p.childId, false)}
-            className={cn('flex items-center gap-3 rounded-[12px] border px-3 py-3 text-left transition', !otherMode && childId === p.childId ? 'border-accent bg-raised' : 'border-line hover:bg-raised')}
+            className={cn(
+              'flex items-center gap-3 rounded-[12px] border px-3 py-3 text-left transition',
+              !otherMode && childId === p.childId ? 'border-accent bg-raised' : 'border-line hover:bg-raised',
+            )}
           >
             <span className="w-10">
               <ChildTile label={initials(p.firstName, p.lastName)} status={p.status} fill={p.paid / f.amountPerChild} size="md" />
@@ -111,7 +130,12 @@ function PaymentForm({ fundraiser: f, initialChildId, onDone }: { fundraiser: No
         ))}
         {others.length > 0 && (
           <div className={cn('rounded-[12px] border px-3 py-3 transition', otherMode ? 'border-accent bg-raised' : 'border-line')}>
-            <button type="button" aria-pressed={otherMode} onClick={() => selectChild(others[0].childId, true)} className="flex w-full items-center gap-3 text-left">
+            <button
+              type="button"
+              aria-pressed={otherMode}
+              onClick={() => selectChild(others[0].childId, true)}
+              className="flex w-full items-center gap-3 text-left"
+            >
               <span className="flex size-10 items-center justify-center rounded-[8px] border-[1.5px] border-dashed border-line text-muted">
                 <Plus className="size-4" />
               </span>
@@ -148,7 +172,11 @@ function PaymentForm({ fundraiser: f, initialChildId, onDone }: { fundraiser: No
             { value: 'partial', label: 'Część kwoty' },
           ]}
         />
-        {errors.mode?.message && <p role="alert" className="text-[12px] font-medium text-danger">{errors.mode.message}</p>}
+        {errors.mode?.message && (
+          <p role="alert" className="text-[12px] font-medium text-danger">
+            {errors.mode.message}
+          </p>
+        )}
         {mode === 'partial' && (
           <Field label="Kwota częściowa" error={errors.partialAmount?.message} hint={`Maksymalnie ${formatPLN(remaining)}`}>
             {(p) => <Input {...p} inputMode="decimal" placeholder="np. 20,00" {...register('partialAmount')} />}
@@ -163,8 +191,12 @@ function PaymentForm({ fundraiser: f, initialChildId, onDone }: { fundraiser: No
             <Wallet className="size-4" />
           </span>
           <span className="flex-1">
-            <span className="block text-sm font-semibold">{user?.externalIban ? `Rachunek bankowy •••• ${ibanLast4(user.externalIban)}` : 'Brak rachunku bankowego'}</span>
-            <span className="block text-[13px] text-muted">{wallet > 0 ? `Najpierw użyjemy ${formatPLN(Math.min(wallet, toPay))} z Portfela` : 'Portfel jest pusty'}</span>
+            <span className="block text-sm font-semibold">
+              {user?.externalIban ? `Rachunek bankowy •••• ${ibanLast4(user.externalIban)}` : 'Brak rachunku bankowego'}
+            </span>
+            <span className="block text-[13px] text-muted">
+              {wallet > 0 ? `Najpierw użyjemy ${formatPLN(Math.min(wallet, toPay))} z Portfela` : 'Portfel jest pusty'}
+            </span>
           </span>
           <Link to="/account" className="text-sm font-semibold text-fg-accent">
             Zmień

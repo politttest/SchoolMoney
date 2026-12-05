@@ -31,10 +31,28 @@ import { WalletPage } from './pages/WalletPage';
  * 11 Panel Admina  -> /admin/*
  */
 export const routes: RouteObject[] = [
-  { path: '/login', element: <GuestOnly><AuthPage mode="login" /></GuestOnly> },
-  { path: '/register', element: <GuestOnly><AuthPage mode="register" /></GuestOnly> },
   {
-    element: <RequireParent><AppLayout /></RequireParent>,
+    path: '/login',
+    element: (
+      <GuestOnly>
+        <AuthPage mode="login" />
+      </GuestOnly>
+    ),
+  },
+  {
+    path: '/register',
+    element: (
+      <GuestOnly>
+        <AuthPage mode="register" />
+      </GuestOnly>
+    ),
+  },
+  {
+    element: (
+      <RequireParent>
+        <AppLayout />
+      </RequireParent>
+    ),
     children: [
       { path: '/', element: <DashboardPage /> },
       { path: '/fundraisers', element: <FundraisersListPage /> },
@@ -53,7 +71,11 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/admin',
-    element: <RequireAdmin><AdminLayout /></RequireAdmin>,
+    element: (
+      <RequireAdmin>
+        <AdminLayout />
+      </RequireAdmin>
+    ),
     children: [
       { index: true, element: <AdminPage /> },
       { path: 'users', element: <AdminPage /> },

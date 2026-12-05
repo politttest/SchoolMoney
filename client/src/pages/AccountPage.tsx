@@ -31,7 +31,12 @@ function ProfileCard() {
   const { user } = useAuth();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting, isDirty } } = useForm<ProfileInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
     values: { firstName: user!.firstName, lastName: user!.lastName, email: user!.email, phone: user!.phone ?? '' },
   });
@@ -40,18 +45,25 @@ function ProfileCard() {
 
   return (
     <Card>
-      <form id="profile-form" noValidate className="flex flex-col gap-4" onSubmit={handleSubmit(async (v) => {
-        setFormError(null);
-        try {
-          await mutation.mutateAsync(v);
-          toast.success('Zapisano dane profilu');
-        } catch (e) {
-          setFormError(applyApiError(e, setError));
-        }
-      })}>
+      <form
+        id="profile-form"
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={handleSubmit(async (v) => {
+          setFormError(null);
+          try {
+            await mutation.mutateAsync(v);
+            toast.success('Zapisano dane profilu');
+          } catch (e) {
+            setFormError(applyApiError(e, setError));
+          }
+        })}
+      >
         <h2 className="font-display text-xl font-bold">Dane profilu</h2>
         <div className="flex items-center gap-4">
-          <span className="flex size-16 items-center justify-center rounded-full bg-accent font-display text-2xl font-bold text-on-accent">{initials(user!.firstName, user!.lastName)}</span>
+          <span className="flex size-16 items-center justify-center rounded-full bg-accent font-display text-2xl font-bold text-on-accent">
+            {initials(user!.firstName, user!.lastName)}
+          </span>
           <div>
             <p className="text-[17px] font-semibold">
               {user!.firstName} {user!.lastName}
@@ -86,22 +98,31 @@ function BankCard() {
   const { user } = useAuth();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<BankAccountInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<BankAccountInput>({
     resolver: zodResolver(bankAccountSchema),
     values: { iban: user!.externalIban ? formatIban(user!.externalIban) : '' },
   });
   const mutation = useApiMutation(endpoints.setBankAccount, [qk.me, qk.wallet]);
   return (
     <Card>
-      <form noValidate className="flex flex-col gap-3" onSubmit={handleSubmit(async (v) => {
-        setFormError(null);
-        try {
-          await mutation.mutateAsync(v);
-          toast.success('Zapisano rachunek bankowy');
-        } catch (e) {
-          setFormError(applyApiError(e, setError));
-        }
-      })}>
+      <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={handleSubmit(async (v) => {
+          setFormError(null);
+          try {
+            await mutation.mutateAsync(v);
+            toast.success('Zapisano rachunek bankowy');
+          } catch (e) {
+            setFormError(applyApiError(e, setError));
+          }
+        })}
+      >
         <h2 className="flex items-center gap-2 text-[15px] font-semibold">
           <Lock className="size-4" /> Rachunek bankowy
         </h2>
@@ -142,7 +163,8 @@ function ChildCard({ child, onEdit, onLeave, onDelete }: { child: ChildDto; onEd
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 text-[13px] text-muted">
-          {child.activeFundraisers} {plural(child.activeFundraisers, ['aktywna zbiórka', 'aktywne zbiórki', 'aktywnych zbiórek'])} · {formatPLN(child.amountDue)} do zapłaty
+          {child.activeFundraisers} {plural(child.activeFundraisers, ['aktywna zbiórka', 'aktywne zbiórki', 'aktywnych zbiórek'])} ·{' '}
+          {formatPLN(child.amountDue)} do zapłaty
         </p>
         <Button variant="soft" icon={<Pencil className="size-4" />} onClick={onEdit}>
           Edytuj
@@ -167,7 +189,13 @@ function JoinClassCard({ children }: { children: ChildDto[] }) {
   const free = children.filter((c) => !c.class);
   const [childId, setChildId] = useState(free[0]?.id ?? '');
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<JoinClassInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<JoinClassInput>({
     resolver: zodResolver(joinClassSchema),
     defaultValues: { code: params.get('code') ?? '' },
   });
@@ -175,16 +203,24 @@ function JoinClassCard({ children }: { children: ChildDto[] }) {
 
   return (
     <div className="rounded-[14px] border border-line bg-raised px-[22px] py-5">
-      <form noValidate className="flex flex-col gap-3" onSubmit={handleSubmit(async (v) => {
-        setFormError(null);
-        try {
-          const res = await mutation.mutateAsync(v);
-          toast.success(res.enrollmentStatus === 'ACTIVE' ? `${res.firstName} dołącza do klasy ${res.class?.name}` : `Wysłano prośbę. Skarbnik klasy ${res.class?.name} musi ją potwierdzić.`);
-          reset({ code: '' });
-        } catch (e) {
-          setFormError(applyApiError(e, setError));
-        }
-      })}>
+      <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={handleSubmit(async (v) => {
+          setFormError(null);
+          try {
+            const res = await mutation.mutateAsync(v);
+            toast.success(
+              res.enrollmentStatus === 'ACTIVE'
+                ? `${res.firstName} dołącza do klasy ${res.class?.name}`
+                : `Wysłano prośbę. Skarbnik klasy ${res.class?.name} musi ją potwierdzić.`,
+            );
+            reset({ code: '' });
+          } catch (e) {
+            setFormError(applyApiError(e, setError));
+          }
+        })}
+      >
         <h2 className="text-[15px] font-semibold">Przypisz dziecko do klasy</h2>
         {free.length === 0 ? (
           <p className="text-[13px] text-muted">Wszystkie dzieci są przypisane. Dodaj kolejne dziecko, aby dołączyć do innej klasy.</p>
@@ -205,7 +241,11 @@ function JoinClassCard({ children }: { children: ChildDto[] }) {
               </Field>
             )}
             <div className="flex items-start gap-3">
-              <Field label={free.length === 1 ? `Kod od Skarbnika dla: ${free[0].firstName}` : 'Kod od Skarbnika'} error={errors.code?.message} className="flex-1">
+              <Field
+                label={free.length === 1 ? `Kod od Skarbnika dla: ${free[0].firstName}` : 'Kod od Skarbnika'}
+                error={errors.code?.message}
+                className="flex-1"
+              >
                 {(p) => <Input {...p} placeholder="np. 3B-K7QX" className="uppercase placeholder:normal-case" {...register('code')} />}
               </Field>
               <Button type="submit" loading={isSubmitting} className="mt-[26px]">
@@ -266,7 +306,13 @@ export function AccountPage() {
             <EmptyState title="Nie dodano jeszcze dzieci" description="Dodaj dziecko, a potem przypisz je do klasy kodem od Skarbnika." />
           ) : (
             children!.map((c) => (
-              <ChildCard key={c.id} child={c} onEdit={() => setChildModal({ open: true, child: c })} onLeave={() => setConfirm({ kind: 'leave', child: c })} onDelete={() => setConfirm({ kind: 'delete', child: c })} />
+              <ChildCard
+                key={c.id}
+                child={c}
+                onEdit={() => setChildModal({ open: true, child: c })}
+                onLeave={() => setConfirm({ kind: 'leave', child: c })}
+                onDelete={() => setConfirm({ kind: 'delete', child: c })}
+              />
             ))
           )}
           <JoinClassCard key={children?.map((c) => c.id + (c.class?.id ?? '')).join()} children={children ?? []} />

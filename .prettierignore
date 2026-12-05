@@ -1,0 +1,6 @@
+node_modules
+dist
+package-lock.json
+client/public/mockServiceWorker.js
+server/prisma/migrations
+*.md

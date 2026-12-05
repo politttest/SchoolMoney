@@ -10,7 +10,14 @@ export function AccentCard({ className, ...rest }: HTMLAttributes<HTMLDivElement
   return <div className={cn('rounded-[14px] bg-accent px-[22px] py-5 text-on-accent', className)} {...rest} />;
 }
 
-export function StatCard({ label, value, hint, accent, className, children }: {
+export function StatCard({
+  label,
+  value,
+  hint,
+  accent,
+  className,
+  children,
+}: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;

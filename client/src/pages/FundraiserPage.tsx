@@ -59,13 +59,25 @@ function TransactionsTable({ fundraiserId }: { fundraiserId: string }) {
               const negative = t.type === 'CONTRIBUTION_WITHDRAWAL' || t.type === 'TREASURER_WITHDRAWAL' || t.type === 'REFUND';
               return (
                 <tr key={t.id}>
-                  <Td className="font-medium">{kind === 'withdrawals' ? (t.type === 'TREASURER_DEPOSIT' ? `Zwrot: ${t.title ?? ''}` : t.title) : t.child ? `${t.child.firstName} ${t.child.lastName}` : '—'}</Td>
+                  <Td className="font-medium">
+                    {kind === 'withdrawals'
+                      ? t.type === 'TREASURER_DEPOSIT'
+                        ? `Zwrot: ${t.title ?? ''}`
+                        : t.title
+                      : t.child
+                        ? `${t.child.firstName} ${t.child.lastName}`
+                        : '—'}
+                  </Td>
                   <Td className="text-muted">
                     {t.person.firstName} {t.person.lastName}
                   </Td>
                   <Td className="text-muted">{formatDateTime(t.createdAt)}</Td>
                   <Td className="text-right font-semibold">{formatPLN(negative && kind !== 'refunds' ? -t.amount : t.amount)}</Td>
-                  {kind === 'payments' && <Td className="pl-3">{t.type === 'CONTRIBUTION_WITHDRAWAL' ? <Badge tone="danger">Wycofano</Badge> : t.childStatus && statusBadge[t.childStatus]}</Td>}
+                  {kind === 'payments' && (
+                    <Td className="pl-3">
+                      {t.type === 'CONTRIBUTION_WITHDRAWAL' ? <Badge tone="danger">Wycofano</Badge> : t.childStatus && statusBadge[t.childStatus]}
+                    </Td>
+                  )}
                 </tr>
               );
             })}
@@ -172,7 +184,12 @@ export function FundraiserPage() {
   const [payChildId, setPayChildId] = useState<string | undefined>();
 
   if (isLoading) return <Spinner />;
-  if (isError) return error instanceof ApiError && error.status === 404 ? <EmptyState title="Nie znaleziono zbiórki" action={<ButtonLink to="/fundraisers">Wróć do listy</ButtonLink>} /> : <ErrorState onRetry={refetch} />;
+  if (isError)
+    return error instanceof ApiError && error.status === 404 ? (
+      <EmptyState title="Nie znaleziono zbiórki" action={<ButtonLink to="/fundraisers">Wróć do listy</ButtonLink>} />
+    ) : (
+      <ErrorState onRetry={refetch} />
+    );
   const fr = f!;
   const open = fr.status === 'ACTIVE' && !fr.isBlocked;
   const myDue = fr.myChildren.find((c) => c.remaining > 0);
@@ -239,7 +256,12 @@ export function FundraiserPage() {
               type="button"
               className="mt-2 flex items-center gap-2 font-mono text-xs font-medium"
               aria-label="Kopiuj numer konta zbiórki"
-              onClick={() => navigator.clipboard?.writeText(fr.accountNumber).then(() => toast.success('Skopiowano numer konta'), () => undefined)}
+              onClick={() =>
+                navigator.clipboard?.writeText(fr.accountNumber).then(
+                  () => toast.success('Skopiowano numer konta'),
+                  () => undefined,
+                )
+              }
             >
               {formatIban(fr.accountNumber)} <Copy className="size-3.5" />
             </button>
@@ -256,7 +278,12 @@ export function FundraiserPage() {
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-[15px] font-semibold">Faktury i rachunki</h2>
               {fr.canManage && (
-                <button type="button" aria-label="Dodaj fakturę" onClick={() => setModal('invoice')} className="rounded-[6px] p-1 text-fg-accent hover:bg-raised">
+                <button
+                  type="button"
+                  aria-label="Dodaj fakturę"
+                  onClick={() => setModal('invoice')}
+                  className="rounded-[6px] p-1 text-fg-accent hover:bg-raised"
+                >
                   <Plus className="size-5" />
                 </button>
               )}
@@ -308,7 +335,11 @@ export function FundraiserPage() {
       <TransactionsTable fundraiserId={fr.id} />
 
       <p className="text-[13px] text-muted">
-        Autor zbiórki: {fr.author.firstName} {fr.author.lastName} · <Link to="/chat" className="font-semibold text-fg-accent">Napisz na czacie</Link> · ostatnia aktualizacja {formatDateShort(new Date().toISOString())}
+        Autor zbiórki: {fr.author.firstName} {fr.author.lastName} ·{' '}
+        <Link to="/chat" className="font-semibold text-fg-accent">
+          Napisz na czacie
+        </Link>{' '}
+        · ostatnia aktualizacja {formatDateShort(new Date().toISOString())}
       </p>
 
       {modal === 'pay' && <PaymentModal open fundraiserId={fr.id} initialChildId={payChildId} onClose={() => setModal(null)} />}

@@ -27,20 +27,30 @@ import { applyApiError, zodForm } from '../lib/forms';
 function TopUpCard() {
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<TopUpFormValues, unknown, TopUpInput>({ resolver: zodForm(topUpFormSchema), defaultValues: { amount: '' } });
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<TopUpFormValues, unknown, TopUpInput>({ resolver: zodForm(topUpFormSchema), defaultValues: { amount: '' } });
   const mutation = useMoneyMutation(endpoints.topUp);
   return (
     <Card>
-      <form noValidate className="flex flex-col gap-3" onSubmit={handleSubmit(async (v) => {
-        setFormError(null);
-        try {
-          await mutation.mutateAsync(v);
-          toast.success(`Doładowano Portfel o ${formatPLN(v.amount)}`);
-          reset({ amount: '' });
-        } catch (e) {
-          setFormError(applyApiError(e, setError));
-        }
-      })}>
+      <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={handleSubmit(async (v) => {
+          setFormError(null);
+          try {
+            await mutation.mutateAsync(v);
+            toast.success(`Doładowano Portfel o ${formatPLN(v.amount)}`);
+            reset({ amount: '' });
+          } catch (e) {
+            setFormError(applyApiError(e, setError));
+          }
+        })}
+      >
         <h2 className="flex items-center gap-2 font-display text-xl font-bold">
           <ArrowDownLeft className="size-5 text-success" /> Doładuj Portfel
         </h2>
@@ -60,23 +70,33 @@ function TopUpCard() {
 function PayoutCard({ defaultIban }: { defaultIban: string | null }) {
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<PayoutFormValues, unknown, PayoutInput>({
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<PayoutFormValues, unknown, PayoutInput>({
     resolver: zodForm(payoutFormSchema),
     defaultValues: { iban: defaultIban ? formatIban(defaultIban) : '', amount: '' },
   });
   const mutation = useMoneyMutation(endpoints.payout);
   return (
     <Card>
-      <form noValidate className="flex flex-col gap-3" onSubmit={handleSubmit(async (v) => {
-        setFormError(null);
-        try {
-          await mutation.mutateAsync(v);
-          toast.success(`Wysłano przelew ${formatPLN(v.amount)}`);
-          reset({ iban: formatIban(v.iban), amount: '' });
-        } catch (e) {
-          setFormError(applyApiError(e, setError));
-        }
-      })}>
+      <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={handleSubmit(async (v) => {
+          setFormError(null);
+          try {
+            await mutation.mutateAsync(v);
+            toast.success(`Wysłano przelew ${formatPLN(v.amount)}`);
+            reset({ iban: formatIban(v.iban), amount: '' });
+          } catch (e) {
+            setFormError(applyApiError(e, setError));
+          }
+        })}
+      >
         <h2 className="flex items-center gap-2 font-display text-xl font-bold">
           <ArrowUpRight className="size-5 text-fg-accent" /> Przelew zewnętrzny
         </h2>
@@ -121,7 +141,17 @@ export function WalletPage() {
         <AccentCard className="flex flex-col gap-2">
           <p className="text-[15px] font-semibold">Środki w Portfelu</p>
           <p className="font-display text-[48px] leading-[54px] font-bold">{formatPLN(w.balance)}</p>
-          <button type="button" aria-label="Kopiuj numer Portfela" className="flex w-fit items-center gap-2 font-mono text-sm font-medium" onClick={() => navigator.clipboard?.writeText(w.accountNumber).then(() => toast.success('Skopiowano numer konta'), () => undefined)}>
+          <button
+            type="button"
+            aria-label="Kopiuj numer Portfela"
+            className="flex w-fit items-center gap-2 font-mono text-sm font-medium"
+            onClick={() =>
+              navigator.clipboard?.writeText(w.accountNumber).then(
+                () => toast.success('Skopiowano numer konta'),
+                () => undefined,
+              )
+            }
+          >
             {formatIban(w.accountNumber)} <Copy className="size-4" />
           </button>
         </AccentCard>
@@ -161,7 +191,12 @@ export function WalletPage() {
                   <tr key={t.id}>
                     <Td>
                       <span className="flex items-center gap-3">
-                        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-[8px]', t.amount > 0 ? 'bg-success-soft text-success' : 'bg-accent-soft text-fg-accent')}>
+                        <span
+                          className={cn(
+                            'flex size-8 shrink-0 items-center justify-center rounded-[8px]',
+                            t.amount > 0 ? 'bg-success-soft text-success' : 'bg-accent-soft text-fg-accent',
+                          )}
+                        >
                           {t.amount > 0 ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
                         </span>
                         <span>

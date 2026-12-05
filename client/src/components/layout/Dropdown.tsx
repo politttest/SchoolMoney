@@ -2,7 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
 /** Minimal accessible dropdown (click outside / Escape closes). */
-export function Dropdown({ trigger, children, align = 'left', label }: {
+export function Dropdown({
+  trigger,
+  children,
+  align = 'left',
+  label,
+}: {
   trigger: (props: { open: boolean; toggle: () => void }) => ReactNode;
   children: (close: () => void) => ReactNode;
   align?: 'left' | 'right';
@@ -27,7 +32,14 @@ export function Dropdown({ trigger, children, align = 'left', label }: {
     <div ref={ref} className="relative">
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open && (
-        <div role="menu" aria-label={label} className={cn('absolute top-full z-40 mt-2 min-w-[220px] rounded-[12px] border border-line bg-card p-1.5 shadow-xl', align === 'right' ? 'right-0' : 'left-0')}>
+        <div
+          role="menu"
+          aria-label={label}
+          className={cn(
+            'absolute top-full z-40 mt-2 min-w-[220px] rounded-[12px] border border-line bg-card p-1.5 shadow-xl',
+            align === 'right' ? 'right-0' : 'left-0',
+          )}
+        >
           {children(() => setOpen(false))}
         </div>
       )}
@@ -35,7 +47,19 @@ export function Dropdown({ trigger, children, align = 'left', label }: {
   );
 }
 
-export function MenuItem({ children, onClick, active, icon, danger }: { children: ReactNode; onClick: () => void; active?: boolean; icon?: ReactNode; danger?: boolean }) {
+export function MenuItem({
+  children,
+  onClick,
+  active,
+  icon,
+  danger,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  active?: boolean;
+  icon?: ReactNode;
+  danger?: boolean;
+}) {
   return (
     <button
       type="button"

@@ -10,7 +10,9 @@ export function Table({ children, className }: { children: ReactNode; className?
 }
 
 export function Th({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn('border-b-[1.5px] border-line-strong pb-3 text-left text-xs font-semibold tracking-wide text-muted uppercase', className)} {...rest} />;
+  return (
+    <th className={cn('border-b-[1.5px] border-line-strong pb-3 text-left text-xs font-semibold tracking-wide text-muted uppercase', className)} {...rest} />
+  );
 }
 
 export function Td({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {

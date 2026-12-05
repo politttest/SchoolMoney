@@ -1,7 +1,12 @@
 import { cn } from '../../lib/cn';
 
 /** Text tabs with accent color for the active one ("Wpłaty | Wypłaty | Zwroty"). */
-export function TextTabs<T extends string>({ value, options, onChange, label }: {
+export function TextTabs<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;

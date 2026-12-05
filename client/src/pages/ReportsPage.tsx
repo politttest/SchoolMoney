@@ -35,7 +35,9 @@ export function ReportsPage() {
     if (type === 'fundraiser') return (fundraisers.data ?? []).map((f) => ({ id: f.id, label: `${f.title} · ${f.className}` }));
     if (type === 'class') return classes.map((c) => ({ id: c.id, label: `Klasa ${c.name}` }));
     const mine = (myChildren.data ?? []).map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName} (moje dziecko)` }));
-    const others = (classChildren.data ?? []).filter((c) => !mine.some((m) => m.id === c.childId)).map((c) => ({ id: c.childId, label: `${c.firstName} ${c.lastName}` }));
+    const others = (classChildren.data ?? [])
+      .filter((c) => !mine.some((m) => m.id === c.childId))
+      .map((c) => ({ id: c.childId, label: `${c.firstName} ${c.lastName}` }));
     return [...mine, ...others];
   }, [type, fundraisers.data, classes, myChildren.data, classChildren.data]);
 
@@ -54,7 +56,12 @@ export function ReportsPage() {
         subtitle="Wybierz zakres, sprawdź podgląd i pobierz dokument"
         actions={
           <>
-            <Button variant="outline" icon={<Download className="size-4" />} disabled={!report.data} onClick={() => report.data && downloadText(`${slug(report.data.title)}.csv`, reportToCsv(report.data))}>
+            <Button
+              variant="outline"
+              icon={<Download className="size-4" />}
+              disabled={!report.data}
+              onClick={() => report.data && downloadText(`${slug(report.data.title)}.csv`, reportToCsv(report.data))}
+            >
               CSV
             </Button>
             <Button icon={<Download className="size-4" />} disabled={!report.data} onClick={() => window.print()}>
@@ -72,7 +79,10 @@ export function ReportsPage() {
             role="radio"
             aria-checked={type === t.value}
             onClick={() => setType(t.value)}
-            className={cn('flex items-center gap-3 rounded-[14px] border px-5 py-4 text-left transition', type === t.value ? 'border-2 border-accent bg-accent-soft' : 'border-line bg-card hover:bg-raised')}
+            className={cn(
+              'flex items-center gap-3 rounded-[14px] border px-5 py-4 text-left transition',
+              type === t.value ? 'border-2 border-accent bg-accent-soft' : 'border-line bg-card hover:bg-raised',
+            )}
           >
             <t.icon className="size-5 shrink-0 text-fg-accent" />
             <span>

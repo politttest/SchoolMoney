@@ -17,7 +17,16 @@ import { cn } from '../../lib/cn';
 import { formatRelativeTime } from '../../lib/format';
 
 const avatarText = (c: ConversationSummary) =>
-  c.type === 'CLASS_GROUP' ? c.title.replace('Klasa ', '') : c.title === 'Administrator' ? 'AD' : c.title.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  c.type === 'CLASS_GROUP'
+    ? c.title.replace('Klasa ', '')
+    : c.title === 'Administrator'
+      ? 'AD'
+      : c.title
+          .split(' ')
+          .map((w) => w[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
 
 function NewConversationModal({ open, onClose, basePath }: { open: boolean; onClose: () => void; basePath: string }) {
   const navigate = useNavigate();
@@ -67,7 +76,12 @@ function NewConversationModal({ open, onClose, basePath }: { open: boolean; onCl
 
 function Composer({ conversationId }: { conversationId: string }) {
   const toast = useToast();
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<MessageInput>({ resolver: zodResolver(messageSchema), defaultValues: { content: '' } });
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<MessageInput>({ resolver: zodResolver(messageSchema), defaultValues: { content: '' } });
   const send = useApiMutation((v: MessageInput) => endpoints.sendMessage(conversationId, v), [qk.messages(conversationId), qk.conversations]);
   return (
     <form
@@ -83,10 +97,20 @@ function Composer({ conversationId }: { conversationId: string }) {
       })}
     >
       <div className="flex gap-3">
-        <Input aria-label="Treść wiadomości" placeholder="Napisz wiadomość…" autoComplete="off" aria-invalid={errors.content ? true : undefined} {...register('content')} />
+        <Input
+          aria-label="Treść wiadomości"
+          placeholder="Napisz wiadomość…"
+          autoComplete="off"
+          aria-invalid={errors.content ? true : undefined}
+          {...register('content')}
+        />
         <Button type="submit" aria-label="Wyślij" loading={isSubmitting} className="px-3" icon={!isSubmitting && <SendHorizontal className="size-5" />} />
       </div>
-      {errors.content && errors.content.message !== 'Napisz wiadomość' && <p role="alert" className="text-[12px] text-danger">{errors.content.message}</p>}
+      {errors.content && errors.content.message !== 'Napisz wiadomość' && (
+        <p role="alert" className="text-[12px] text-danger">
+          {errors.content.message}
+        </p>
+      )}
     </form>
   );
 }
@@ -122,7 +146,8 @@ function Messages({ conversation }: { conversation: ConversationSummary }) {
             {!m.isMine && <Avatar text={`${m.sender.firstName[0]}${m.sender.lastName[0]}`} />}
             <div className={cn('rounded-[12px] px-4 py-2.5', m.isMine ? 'bg-accent text-on-accent' : 'border border-line bg-card')}>
               <p className={cn('text-xs font-semibold', !m.isMine && 'text-muted')}>
-                {m.isMine ? 'Ty' : `${m.sender.firstName} ${m.sender.lastName}`} · {new Date(m.createdAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+                {m.isMine ? 'Ty' : `${m.sender.firstName} ${m.sender.lastName}`} ·{' '}
+                {new Date(m.createdAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
               </p>
               <p className="text-sm whitespace-pre-wrap">{m.content}</p>
             </div>
@@ -175,17 +200,25 @@ export function ChatView({ basePath, title, subtitle }: { basePath: string; titl
                     type="button"
                     onClick={() => navigate(`${basePath}/${c.id}`)}
                     aria-current={active?.id === c.id}
-                    className={cn('flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2.5 text-left transition', active?.id === c.id ? 'bg-accent-soft' : 'hover:bg-raised')}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2.5 text-left transition',
+                      active?.id === c.id ? 'bg-accent-soft' : 'hover:bg-raised',
+                    )}
                   >
                     <Avatar text={avatarText(c)} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{c.title}</span>
-                      <span className="block truncate text-[13px] text-muted">{c.lastMessage ? `${c.type === 'CLASS_GROUP' ? `${c.lastMessage.senderName}: ` : ''}${c.lastMessage.content}` : 'Brak wiadomości'}</span>
+                      <span className="block truncate text-[13px] text-muted">
+                        {c.lastMessage ? `${c.type === 'CLASS_GROUP' ? `${c.lastMessage.senderName}: ` : ''}${c.lastMessage.content}` : 'Brak wiadomości'}
+                      </span>
                     </span>
                     <span className="flex flex-col items-end gap-1">
                       {c.lastMessage && <span className="text-[11px] text-muted">{formatRelativeTime(c.lastMessage.createdAt)}</span>}
                       {c.unreadCount > 0 && (
-                        <span className="flex size-5 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-on-accent" aria-label={`${c.unreadCount} nieprzeczytane`}>
+                        <span
+                          className="flex size-5 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-on-accent"
+                          aria-label={`${c.unreadCount} nieprzeczytane`}
+                        >
                           {c.unreadCount}
                         </span>
                       )}
@@ -198,7 +231,11 @@ export function ChatView({ basePath, title, subtitle }: { basePath: string; titl
           </aside>
           {active ? (
             <div className="flex min-w-0 flex-1 flex-col">
-              <button type="button" className="border-b border-line px-4 py-2 text-left text-sm font-semibold text-fg-accent md:hidden" onClick={() => navigate(basePath)}>
+              <button
+                type="button"
+                className="border-b border-line px-4 py-2 text-left text-sm font-semibold text-fg-accent md:hidden"
+                onClick={() => navigate(basePath)}
+              >
                 ← Wszystkie rozmowy
               </button>
               <Messages key={active.id} conversation={active} />
