@@ -73,10 +73,28 @@ Frontend against the real backend: create `client/.env.local` with `VITE_USE_MOC
 | `shared/**`, `docs/API.md`, `docs/BUSINESS_RULES.md`, `client/src/mocks/**` | **both** — the contract | change only in a dedicated PR described as "contract change", reviewed by the other dev |
 | root configs (`package.json`, `docker-compose.yml`, `.github/`, prettier/editor configs) | both | change in a small separate commit, mention it in the PR |
 
+**Branch protection (GitHub rulesets — enforced, nobody can bypass, not even the repo owner)**
+
+| | `dev` | `main` |
+|---|---|---|
+| Direct `git push` | ❌ rejected | ❌ rejected |
+| Force push / delete branch | ❌ | ❌ |
+| Merge via Pull Request | ✅ required, 0 approvals | ✅ required, **1 approval** from the other developer |
+| CI check `check` must pass | ✅ | ✅ |
+
 **Workflow**
-- `main` — final version only (README until the end of the project). Never push directly.
-- `dev` — integration branch. Work in feature branches off `dev` (`backend/auth`, `frontend/fix-payment-modal`), open a PR into `dev`.
-- CI (`.github/workflows/ci.yml`) must be green before merging: `format:check`, `typecheck`, `npm test` (shared + 48 client UI tests + server tests), `build`.
+- `main` — final version only (README until the end of the project). Updated once, via PR `dev` → `main`, approved by the other developer (GitHub forbids approving your own PR).
+- `dev` — integration branch. Never commit on `dev`/`main` locally — always:
+  ```bash
+  git checkout dev && git pull
+  git checkout -b backend/auth          # or frontend/<topic>
+  # ...commit...
+  git push -u origin backend/auth       # then open a PR into dev on GitHub
+  ```
+  After merge: `git checkout dev && git pull`, delete the feature branch.
+- If `git push` to `dev`/`main` fails with "protected branch" / "rule violations" — that is expected: push a feature branch instead. Do not try to work around the rules.
+- CI (`.github/workflows/ci.yml`, job `check`) must be green before merging: `format:check`, `typecheck`, `npm test` (shared + 48 client UI tests + server tests), `build`. Run `npm run format && npm run typecheck && npm test` locally before pushing.
+- Keep PRs small (one backend area per PR, e.g. auth, then classes, then fundraisers) so they are easy to review and conflicts stay small.
 - Rebase/merge `dev` into your branch often; `package-lock.json` conflicts: take `dev`'s version, then re-run `npm install`.
 - Use Node 22 (`.nvmrc`). Add dependencies only with `npm i <pkg> -w <workspace>` (never `npm i` inside a workspace folder without `-w` — it creates a second lockfile).
 - Format with `npm run format` before committing (Prettier config in `.prettierrc.json`). Don't reformat files you don't otherwise change.
