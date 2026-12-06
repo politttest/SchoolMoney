@@ -1,23 +1,48 @@
-# server/ — Express + Prisma backend
+# server/ — Django REST Framework backend
 
-**Status: to be implemented.** Follow [../docs/BACKEND_TASKS.md](../docs/BACKEND_TASKS.md) top to bottom.
+**Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed. Next: the remaining
+endpoints from [../docs/BACKEND_TASKS.md](../docs/BACKEND_TASKS.md) §4–9.
 
-- Runtime: Node 22, TypeScript executed directly by `tsx` (no build step, no `dist/`).
-- DB: PostgreSQL 16 via Prisma 6. Schema: `prisma/schema.prisma` (snake_case tables via `@@map`, money as `BigInt` grosze).
-- Schema changes: edit `schema.prisma` → `npm run db:migrate -w server -- --name <change>` → commit the generated migration. Never edit an applied migration.
-- Validation: import zod schemas from `@schoolmoney/shared` — do not write new ones for existing forms.
-- Responses: must match types in `shared/src/api-types.ts` exactly (field names, nullability, `number` for money).
+- Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 16 (psycopg 3), PyJWT + bcrypt.
+- One Django app: `api/`. No Django admin, no `django.contrib.auth` users — `api.models.User` + JWT (`api/auth.py`).
+- DB tables are snake_case (`db_table`), money is `BigIntegerField` in grosze, ids are UUIDs.
+- Schema changes: edit `api/models.py` → `python manage.py makemigrations api` → commit the migration. Never edit an applied migration.
 - Reference behaviour for every endpoint: `client/src/mocks/handlers.ts` (+ `selectors.ts` for computed fields).
 
-## Commands
+## Layout (`api/`)
+
+| File | Purpose |
+|---|---|
+| `models.py` | all tables (port of the former Prisma schema) |
+| `schemas.py` | request validation — **1:1 mirror of `shared/src/schemas/*.ts`** (same rules, same Polish messages) |
+| `validation.py` | mini-zod: `parse_body(request, schema)` → 400 `VALIDATION_ERROR` with first message per field |
+| `errors.py` | `ApiError` + shortcuts, DRF exception handler → `{ "error": { code, message, fieldErrors? } }` |
+| `ledger.py` | `transfer()` — the ONLY way balances change (row lock + check + insert, atomic) |
+| `auth.py` | bcrypt, JWT (`{sub, iat, exp}`, 7 days), `JWTAuthentication` (rejects blocked users) |
+| `dto.py` | rows → response shapes from `shared/src/api-types.ts` (camelCase, ints, ISO dates) |
+| `views/*.py`, `urls.py` | endpoints; the contract is `docs/API.md` |
+| `management/commands/seed.py` | demo data = port of `client/src/mocks/db.ts` |
+| `tests/` | pytest + pytest-django (creates a throw-away `test_<db>` database) |
+
+## Rules specific to the Python backend
+
+- `shared/` stays the source of truth. A change to a zod schema or DTO type must be mirrored in
+  `api/schemas.py` / `api/dto.py` in the same PR (contract change checklist in the root CLAUDE.md).
+- Every money movement goes through `ledger.transfer()` inside `transaction.atomic()`.
+- Resources the user cannot see → 404, not 403. Polish user-facing messages identical to the mock.
+
+## Commands (from `server/`)
+
 ```bash
-docker compose up db -d          # Postgres on localhost:5433
-npm run db:deploy -w server      # apply migrations
-npm run seed -w server           # seed (only if DB empty)
-npm run dev -w server            # http://localhost:3000, auto-reload
-npm run typecheck -w server
-npm run db:studio -w server      # browse data
+python -m venv .venv && .venv\Scripts\activate      # Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+copy .env.example .env                              # Linux/macOS: cp
+docker compose up db -d                             # Postgres on localhost:5433 (run from repo root)
+python manage.py migrate
+python manage.py seed                               # only if DB is empty
+python manage.py runserver 3000                     # http://localhost:3000/api/health
+python -m pytest                                    # tests
 ```
 
 ## Env (`server/.env`, see `.env.example`)
-`DATABASE_URL`, `PORT=3000`, `JWT_SECRET`.
+`DATABASE_URL`, `PORT=3000`, `JWT_SECRET` (required unless `DJANGO_DEBUG=true`), `DJANGO_DEBUG`.
