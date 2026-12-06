@@ -1,6 +1,5 @@
 """Auth & profile — docs/API.md "Auth & profile" (mock: handlers.ts, section "auth")."""
 from django.db import transaction
-from django.utils import timezone
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -10,7 +9,8 @@ from ..auth import check_password, create_token, hash_password
 from ..dto import to_current_user
 from ..errors import ApiError, account_blocked, conflict, unauthorized
 from ..iban import generate_internal_account_number
-from ..models import Account, AccountType, ClassInviteCode, ExternalBankAccount, User
+from ..models import Account, AccountType, ExternalBankAccount, User
+from ..services import active_invite_code
 from ..validation import parse_body
 
 EMAIL_TAKEN = 'Ten adres e-mail jest już zajęty'
@@ -22,14 +22,6 @@ def create_wallet(user: User) -> Account:
         number = generate_internal_account_number()
         if not Account.objects.filter(number=number).exists():
             return Account.objects.create(type=AccountType.PARENT, number=number, user=user)
-
-
-def active_invite_code(code: str) -> ClassInviteCode | None:
-    """Active, not expired invite code (or None)."""
-    invite = ClassInviteCode.objects.select_related('school_class').filter(code=code, is_active=True).first()
-    if invite and invite.expires_at and invite.expires_at < timezone.now():
-        return None
-    return invite
 
 
 @api_view(['POST'])

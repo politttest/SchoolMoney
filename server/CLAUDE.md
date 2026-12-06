@@ -1,7 +1,7 @@
 # server/ — Django REST Framework backend
 
-**Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed. Next: the remaining
-endpoints from [../docs/BACKEND_TASKS.md](../docs/BACKEND_TASKS.md) §4–9.
+**Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed, children & classes.
+Next: the remaining endpoints from [../docs/BACKEND_TASKS.md](../docs/BACKEND_TASKS.md) §5–9.
 
 - Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 16 (psycopg 3), PyJWT + bcrypt.
 - One Django app: `api/`. No Django admin, no `django.contrib.auth` users — `api.models.User` + JWT (`api/auth.py`).
@@ -20,6 +20,7 @@ endpoints from [../docs/BACKEND_TASKS.md](../docs/BACKEND_TASKS.md) §4–9.
 | `ledger.py` | `transfer()` — the ONLY way balances change (row lock + check + insert, atomic) |
 | `auth.py` | bcrypt, JWT (`{sub, iat, exp}`, 7 days), `JWTAuthentication` (rejects blocked users) |
 | `dto.py` | rows → response shapes from `shared/src/api-types.ts` (camelCase, ints, ISO dates) |
+| `services.py` | read-side logic (port of `mocks/selectors.ts`): visibility, paid per child, amount due, class/child DTOs |
 | `views/*.py`, `urls.py` | endpoints; the contract is `docs/API.md` |
 | `management/commands/seed.py` | demo data = port of `client/src/mocks/db.ts` |
 | `tests/` | pytest + pytest-django (creates a throw-away `test_<db>` database) |
