@@ -197,6 +197,7 @@ function reportFor(title: string, subtitle: string, txs: MTransaction[], missing
         operation = `Zwrot na zbiórkę: ${t.title ?? ''}`;
         break;
       case 'REFUND':
+        withdrawn += t.amount; // refunds also leave the fundraiser account
         amount = -t.amount;
         operation = `Zwrot dla rodzica${child ? ` (${child.firstName})` : ''}`;
         break;

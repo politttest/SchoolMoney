@@ -68,6 +68,16 @@ describe('Raporty (Figma 09)', () => {
     expect(document.querySelector('.print-doc')).toBeNull();
   });
 
+  it('class report balance subtracts refunds of closed fundraisers', async () => {
+    renderApp('/reports?type=class', { as: 'marta' });
+    expect(await screen.findByText('Raport klasy 3B')).toBeInTheDocument();
+    // 3B: paid 5 845 zł; paid out 660 zł (treasurer) + 360 zł (refunds, Kino) → 4 825 zł on accounts
+    const tile = (label: string) => screen.getByText(label, { selector: 'p' }).nextElementSibling;
+    expect(tile('Wpłacono')).toHaveTextContent(/5\s845,00\szł/);
+    expect(tile('Wypłacono')).toHaveTextContent(/1\s020,00\szł/);
+    expect(tile('Saldo')).toHaveTextContent(/4\s825,00\szł/);
+  });
+
   it('switches to the class report', async () => {
     const { user } = renderApp('/reports', { as: 'marta' });
     await findHeading('Raporty finansowe');
