@@ -68,6 +68,19 @@ describe('Klasa (Figma 06)', () => {
     expect(screen.queryByText('Adam Kaczmarek')).not.toBeInTheDocument();
   });
 
+  it('class page follows the class selector and vice versa', async () => {
+    const { user, router } = renderApp('/classes/c-1a', { as: 'marta' });
+    expect(await findHeading('Klasa 1A')).toBeInTheDocument();
+    // opened by link → selector shows the same class
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Wybór klasy' })).toHaveTextContent('Klasa 1A'));
+    // switching in the selector → page changes too
+    await user.click(screen.getByRole('button', { name: 'Wybór klasy' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Klasa 3B/ }));
+    expect(await findHeading('Klasa 3B')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/classes/c-3b');
+    expect(screen.getByRole('button', { name: 'Wybór klasy' })).toHaveTextContent('Klasa 3B');
+  });
+
   it('regular parent does not see the code nor admin actions', async () => {
     renderApp('/classes/c-3b', { as: 'ewa' });
     await findHeading('Klasa 3B');

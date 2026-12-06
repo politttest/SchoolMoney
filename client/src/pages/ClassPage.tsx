@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { Check, Copy, FileText, LogOut, Pencil, Plus, RefreshCw, Search } from 'lucide-react';
 import type { ChildDto, ClassChildRow } from '@schoolmoney/shared';
@@ -223,9 +223,17 @@ function ChildrenTable({ classId, isTreasurer }: { classId: string; isTreasurer:
 export function ClassPage() {
   const { id = '' } = useParams();
   const toast = useToast();
-  const { select } = useSelectedClass();
+  const { select, classes } = useSelectedClass();
   const { data: cls, isLoading, isError, error, refetch } = useClassDetail(id);
   const regenerate = useApiMutation(() => endpoints.regenerateCode(id), [qk.classDetail(id)]);
+
+  // Opened via a link (e.g. /classes/<1A>) → the top-bar selector shows the same class.
+  // Runs only when the URL changes, so it never fights the selector (which navigates itself).
+  const isKnownClass = classes.some((c) => c.id === id);
+  useEffect(() => {
+    if (isKnownClass) select(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isKnownClass]);
 
   if (isLoading) return <Spinner />;
   if (isError) return error instanceof ApiError && error.status === 404 ? <EmptyState title="Nie znaleziono klasy" /> : <ErrorState onRetry={refetch} />;
