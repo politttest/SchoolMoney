@@ -34,7 +34,10 @@ export function ReportsPage() {
   const options = useMemo(() => {
     if (type === 'fundraiser') return (fundraisers.data ?? []).map((f) => ({ id: f.id, label: `${f.title} · ${f.className}` }));
     if (type === 'class') return classes.map((c) => ({ id: c.id, label: `Klasa ${c.name}` }));
-    const mine = (myChildren.data ?? []).map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName} (moje dziecko)` }));
+    const mine = (myChildren.data ?? []).map((c) => ({
+      id: c.id,
+      label: `${c.firstName} ${c.lastName} (moje dziecko${c.class ? ` · ${c.class.name}` : ''})`,
+    }));
     const others = (classChildren.data ?? [])
       .filter((c) => !mine.some((m) => m.id === c.childId))
       .map((c) => ({ id: c.childId, label: `${c.firstName} ${c.lastName}` }));
@@ -47,7 +50,8 @@ export function ReportsPage() {
       ? (selected?.id ?? options[0]?.id)
       : type === 'fundraiser'
         ? ((fundraisers.data ?? []).find((f) => f.classId === selected?.id)?.id ?? options[0]?.id)
-        : options[0]?.id;
+        : // child: my own child in the selected class → a child of that class (treasurer) → any
+          ((myChildren.data ?? []).find((c) => c.class?.id === selected?.id)?.id ?? classChildren.data?.[0]?.childId ?? options[0]?.id);
   const id = params.get('id') ?? defaultId;
   const range = reportQuerySchema.safeParse({ from: from || undefined, to: to || undefined });
   const rangeError = range.success ? undefined : range.error.issues[0].message;

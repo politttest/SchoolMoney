@@ -42,6 +42,14 @@ describe('Raporty (Figma 09)', () => {
     expect(await screen.findByText('Raport klasy 1A')).toBeInTheDocument();
   });
 
+  it('child report defaults to my child from the selected class', async () => {
+    const { user } = renderApp('/reports?type=child', { as: 'marta' });
+    expect(await screen.findByText('Raport dziecka: Zofia Nowak')).toBeInTheDocument(); // 3B
+    await user.click(screen.getByRole('button', { name: 'Wybór klasy' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Klasa 1A/ }));
+    expect(await screen.findByText('Raport dziecka: Jakub Nowak')).toBeInTheDocument(); // 1A
+  });
+
   it('switches to the class report', async () => {
     const { user } = renderApp('/reports', { as: 'marta' });
     await findHeading('Raporty finansowe');
