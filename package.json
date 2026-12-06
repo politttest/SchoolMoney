@@ -3,22 +3,19 @@
   "private": true,
   "workspaces": [
     "shared",
-    "server",
     "client"
   ],
   "scripts": {
     "dev:client": "npm run dev -w client",
-    "dev:server": "npm run dev -w server",
-    "test": "npm run test -w shared && npm run test -w client && npm run test -w server",
-    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
+    "dev:server": "cd server && python manage.py runserver 3000",
+    "test": "npm run test -w shared && npm run test -w client",
+    "test:server": "cd server && python -m pytest",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w client",
     "build": "npm run build -w client",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "allowScripts": {
-    "prisma@6.19.3": true,
-    "@prisma/engines@6.19.3": true,
-    "@prisma/client@6.19.3": true,
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
     "msw@2.15.0": true

@@ -1,19 +1,21 @@
-# Build context: repository root (needs the `shared` workspace).
-FROM node:22-alpine
-RUN apk add --no-cache openssl
-WORKDIR /app
+# Build context: server/ (see docker-compose.yml)
+FROM python:3.12-slim
 
-COPY package.json package-lock.json ./
-COPY shared/package.json shared/
-COPY server/package.json server/
-COPY client/package.json client/
-RUN npm ci --workspace server --workspace shared --include-workspace-root --ignore-scripts
-
-COPY shared shared
-COPY server server
-RUN npx --workspace server prisma generate
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app/server
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY . .
+
+RUN useradd --create-home --uid 1000 app && mkdir -p uploads && chown app:app uploads
+USER app
+
 EXPOSE 3000
-# migrations -> seed (only fills an empty DB) -> API (TypeScript run directly by tsx)
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run seed && npm start"]
+# Apply migrations, seed an empty database, then serve the API.
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-3000} --workers 3 --access-logfile -"]

@@ -22,3 +22,9 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 coverage/
+
+# python (backend)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
