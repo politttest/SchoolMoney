@@ -17,11 +17,10 @@ services:
 
   server:
     build:
-      context: .
-      dockerfile: server/Dockerfile
+      context: ./server
     environment:
-      DATABASE_URL: postgresql://schoolmoney:schoolmoney@db:5432/schoolmoney?schema=public
-      JWT_SECRET: change-me-in-production
+      DATABASE_URL: postgresql://schoolmoney:schoolmoney@db:5432/schoolmoney
+      JWT_SECRET: ${JWT_SECRET:-local-docker-secret-change-me-in-production}
       PORT: 3000
     ports:
       - '3000:3000'
