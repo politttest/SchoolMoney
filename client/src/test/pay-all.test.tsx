@@ -51,3 +51,14 @@ describe('"Zapłać wszystko" on the dashboard', () => {
     await waitFor(() => expect(db.transactions.length).toBe(before));
   });
 });
+
+describe('demo data: Anna Hajduk has no bank account', () => {
+  it('cannot pay 45 zł with an empty wallet and is sent to "Moje konto"', async () => {
+    const { user } = renderApp('/', { as: 'anna' });
+    expect(await findHeading('Dzień dobry, Anno')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Zapłać wszystko' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Zapłacić wszystko?' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/W Portfelu brakuje 45,00\szł/);
+    expect(within(dialog).getByRole('link', { name: 'Dodaj rachunek w „Moje konto”' })).toHaveAttribute('href', '/account');
+  });
+});

@@ -11,7 +11,7 @@ resolver via `zodForm()` in `src/lib/forms.ts`), lucide-react icons, MSW 2 mock 
 ## Key files
 - `src/api/endpoints.ts` — every API call (the contract). `src/api/client.ts` — fetch wrapper, token, `ApiError`.
 - `src/lib/forms.ts` — `applyApiError()` maps server `fieldErrors` onto form fields.
-- `src/mocks/` — `db.ts` seed (Figma data, persisted in `localStorage['sm-mock-db-v1']`, reset with `window.__resetMockDb()`), `handlers.ts` mock API, `selectors.ts` computed values.
+- `src/mocks/` — `db.ts` seed (Figma data, persisted in `localStorage['sm-mock-db-v2']`, reset with `window.__resetMockDb()`), `handlers.ts` mock API, `selectors.ts` computed values.
 - `src/pages/*` one file per screen; `src/features/*` modals and feature components; `src/components/ui|layout` design system.
 - `src/test/*` integration tests rendering the whole app (`renderApp(path, { as: 'marta' })`) against the mock API.
 
