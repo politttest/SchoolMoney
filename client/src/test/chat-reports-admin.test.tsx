@@ -34,6 +34,14 @@ describe('Raporty (Figma 09)', () => {
     expect(await screen.findByText('Data „Do” musi być późniejsza niż „Od”')).toBeInTheDocument();
   });
 
+  it('class report follows the class selector', async () => {
+    const { user } = renderApp('/reports?type=class', { as: 'marta' });
+    expect(await screen.findByText('Raport klasy 3B')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Wybór klasy' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Klasa 1A/ }));
+    expect(await screen.findByText('Raport klasy 1A')).toBeInTheDocument();
+  });
+
   it('switches to the class report', async () => {
     const { user } = renderApp('/reports', { as: 'marta' });
     await findHeading('Raporty finansowe');

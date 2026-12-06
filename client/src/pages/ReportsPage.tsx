@@ -41,7 +41,14 @@ export function ReportsPage() {
     return [...mine, ...others];
   }, [type, fundraisers.data, classes, myChildren.data, classChildren.data]);
 
-  const id = params.get('id') ?? options[0]?.id;
+  // Default subject follows the "Klasa X ▾" selector; an explicit ?id= always wins.
+  const defaultId =
+    type === 'class'
+      ? (selected?.id ?? options[0]?.id)
+      : type === 'fundraiser'
+        ? ((fundraisers.data ?? []).find((f) => f.classId === selected?.id)?.id ?? options[0]?.id)
+        : options[0]?.id;
+  const id = params.get('id') ?? defaultId;
   const range = reportQuerySchema.safeParse({ from: from || undefined, to: to || undefined });
   const rangeError = range.success ? undefined : range.error.issues[0].message;
   const report = useReport(type, range.success ? id : undefined, range.success ? range.data : {});
