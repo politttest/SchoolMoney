@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { Check, Pencil, Plus } from 'lucide-react';
-import { endpoints } from '../api/endpoints';
-import { useChildren, useDashboard, useFundraisers, useMoneyMutation } from '../api/hooks';
-import { errorMessage } from '../api/client';
+import { useChildren, useDashboard, useFundraisers } from '../api/hooks';
 import { useAuth } from '../auth/AuthContext';
 import { useSelectedClass } from '../components/layout/SelectedClass';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { AccentCard, Card, PageHeader, SectionTitle, StatCard } from '../components/ui/Card';
 import { Avatar, EmptyState, ErrorState, Spinner } from '../components/ui/feedback';
-import { useToast } from '../components/ui/Toast';
 import { ChildFormModal } from '../features/children/ChildFormModal';
 import { FundraiserCard } from '../features/fundraisers/FundraiserCard';
+import { PayAllModal } from '../features/fundraisers/PayAllModal';
 import { PaymentModal } from '../features/fundraisers/PaymentModal';
 import { cn } from '../lib/cn';
 import { formatDateLong, formatDateShort, formatPLN, initials, plural } from '../lib/format';
@@ -22,13 +20,12 @@ const vocative = (name: string) => (name.endsWith('a') ? `${name.slice(0, -1)}o`
 export function DashboardPage() {
   const { user } = useAuth();
   const { selected } = useSelectedClass();
-  const toast = useToast();
   const dashboard = useDashboard();
   const fundraisers = useFundraisers();
   const children = useChildren();
   const [payFor, setPayFor] = useState<{ fundraiserId: string; childId: string } | null>(null);
   const [childModal, setChildModal] = useState<{ open: boolean; child?: ChildDto | null }>({ open: false });
-  const payAll = useMoneyMutation(endpoints.payAll);
+  const [payAllOpen, setPayAllOpen] = useState(false);
 
   if (dashboard.isLoading || fundraisers.isLoading) return <Spinner />;
   if (dashboard.isError || fundraisers.isError) return <ErrorState onRetry={() => (dashboard.refetch(), fundraisers.refetch())} />;
@@ -39,15 +36,6 @@ export function DashboardPage() {
     .data!.filter((f) => f.status === 'ACTIVE')
     .flatMap((f) => (f.myChildren.length ? f.myChildren.map((c) => ({ f, c })) : []))
     .sort((a, b) => Number(a.c.status === 'PAID') - Number(b.c.status === 'PAID') || a.f.endDate.localeCompare(b.f.endDate));
-
-  const onPayAll = async () => {
-    try {
-      const r = await payAll.mutateAsync(undefined);
-      toast.success(`Opłacono wszystko: ${formatPLN(r.paidAmount)}`);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  };
 
   return (
     <>
@@ -77,7 +65,7 @@ export function DashboardPage() {
               : 'Brak zaległości'}
           </p>
           {d.amountDue > 0 && (
-            <Button variant="dark" className="mt-1 w-fit" icon={<Check className="size-4" />} loading={payAll.isPending} onClick={onPayAll}>
+            <Button variant="dark" className="mt-1 w-fit" icon={<Check className="size-4" />} onClick={() => setPayAllOpen(true)}>
               Zapłać wszystko
             </Button>
           )}
@@ -152,6 +140,9 @@ export function DashboardPage() {
       </div>
 
       {payFor && <PaymentModal open fundraiserId={payFor.fundraiserId} initialChildId={payFor.childId} onClose={() => setPayFor(null)} />}
+      {payAllOpen && (
+        <PayAllModal open onClose={() => setPayAllOpen(false)} amountDue={d.amountDue} dueFundraisers={d.dueFundraisers} walletBalance={d.walletBalance} />
+      )}
       <ChildFormModal open={childModal.open} child={childModal.child} onClose={() => setChildModal({ open: false })} />
     </>
   );

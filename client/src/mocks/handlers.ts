@@ -348,15 +348,23 @@ export const handlers = [
   http.post(`${API}/payments/pay-all`, ({ request }) => {
     const user = auth(request);
     const result: PaymentResult = { paidAmount: 0, fromWallet: 0, fromBank: 0, walletBalance: 0 };
-    for (const f of visibleFundraisers(user.id).filter((x) => x.status === 'ACTIVE' && !x.isBlocked)) {
-      for (const childId of f.participantIds.filter((id) => childById(id)?.parentId === user.id)) {
-        const remaining = f.amountPerChild - paidFor(f.id, childId);
-        if (remaining <= 0) continue;
-        const r = payFromWalletAndBank(user, f, childId, remaining);
-        result.paidAmount += r.paidAmount;
-        result.fromWallet += r.fromWallet;
-        result.fromBank += r.fromBank;
-      }
+    const due = visibleFundraisers(user.id)
+      .filter((x) => x.status === 'ACTIVE' && !x.isBlocked)
+      .flatMap((f) =>
+        f.participantIds
+          .filter((id) => childById(id)?.parentId === user.id)
+          .map((childId) => ({ f, childId, remaining: f.amountPerChild - paidFor(f.id, childId) })),
+      )
+      .filter((x) => x.remaining > 0);
+    // all-or-nothing: check funds for the whole batch BEFORE moving any money
+    const total = due.reduce((s, x) => s + x.remaining, 0);
+    if (total > balanceOf(user.walletAccountId) && !user.externalIban)
+      fail(422, 'NO_BANK_ACCOUNT', 'Brakuje środków w Portfelu. Dodaj rachunek bankowy w „Moje konto”.');
+    for (const { f, childId, remaining } of due) {
+      const r = payFromWalletAndBank(user, f, childId, remaining);
+      result.paidAmount += r.paidAmount;
+      result.fromWallet += r.fromWallet;
+      result.fromBank += r.fromBank;
     }
     result.walletBalance = balanceOf(user.walletAccountId);
     return ok(result);

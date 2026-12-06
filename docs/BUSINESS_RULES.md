@@ -52,6 +52,8 @@ Source requirements: the PAW 2026/27 assignment (SchoolMoney).
 6. Insert `CONTRIBUTION` (wallet → fundraiser, `amount`, `child_id`, `initiated_by = payer`).
 7. Return `PaymentResult { paidAmount, fromWallet, fromBank, walletBalance }`. All steps in one DB transaction.
 
+**`pay-all` is all-or-nothing:** compute the whole batch first (every own child × ACTIVE non-blocked fundraiser with `remaining > 0`); if `total > wallet` and the user has no external IBAN → `422 NO_BANK_ACCOUNT` **before** any transaction is inserted. Run the whole batch in **one** DB transaction — a failure rolls back every payment of the batch. The frontend shows a confirmation with the wallet/bank split before calling it (`PayAllModal`).
+
 ## Withdrawing a payment (parent)
 
 A parent can withdraw only what **they** paid for that child in that fundraiser (`Σ own CONTRIBUTION − Σ own CONTRIBUTION_WITHDRAWAL`), whole amount at once → `CONTRIBUTION_WITHDRAWAL` to their wallet. Nothing to withdraw → `409`.
