@@ -46,10 +46,11 @@ urlpatterns = [
     path('wallet/payout', wallet.payout),
     # Reports
     path('reports/<str:report_type>/<str:object_id>', reports.report),
-    # Admin (read side; block/unblock: issue #13)
+    # Admin
     path('admin/stats', admin.stats),
     path('admin/users', admin.users),
     path('admin/fundraisers', admin.fundraisers),
     path('admin/alerts', admin.alerts),
     path('admin/report', admin.report),
+    path('admin/<str:target>/<str:target_id>/<str:action>', admin.block),
 ]
