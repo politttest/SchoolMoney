@@ -1,7 +1,8 @@
 # server/ — Django REST Framework backend
 
-**Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed, children & classes.
-Next: the remaining endpoints from [../docs/BACKEND_TASKS.md](../docs/BACKEND_TASKS.md) §5–9.
+**Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed, children & classes,
+fundraisers read side + create/edit/close (`views/fundraisers.py`).
+Next: payments and treasurer money operations, then the remaining endpoints (GitHub issues #5–#15).
 
 - Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 16 (psycopg 3), PyJWT + bcrypt.
 - One Django app: `api/`. No Django admin, no `django.contrib.auth` users — `api.models.User` + JWT (`api/auth.py`).

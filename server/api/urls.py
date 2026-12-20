@@ -1,7 +1,7 @@
 """All routes under /api — the contract is docs/API.md (frontend: client/src/api/endpoints.ts)."""
 from django.urls import path
 
-from .views import auth, children, classes, common
+from .views import auth, children, classes, common, fundraisers
 
 urlpatterns = [
     path('health', common.health),
@@ -24,4 +24,9 @@ urlpatterns = [
     path('classes/<str:class_id>/pending', classes.pending_enrollments),
     path('classes/<str:class_id>/enrollments/<str:enrollment_id>/<str:action>', classes.decide_enrollment),
     path('classes/<str:class_id>/invite-code', classes.regenerate_invite_code),
+    # Fundraisers
+    path('fundraisers', fundraisers.fundraisers),
+    path('fundraisers/<str:fundraiser_id>', fundraisers.fundraiser_detail),
+    path('fundraisers/<str:fundraiser_id>/close', fundraisers.close_fundraiser),
+    path('fundraisers/<str:fundraiser_id>/transactions', fundraisers.fundraiser_transactions),
 ]

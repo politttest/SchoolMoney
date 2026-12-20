@@ -13,7 +13,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from .dto import person
-from .errors import forbidden, not_found
+from .errors import forbidden, fundraiser_closed, not_found
 from .models import (
     Child,
     ClassEnrollment,
@@ -22,12 +22,14 @@ from .models import (
     Fundraiser,
     FundraiserChild,
     FundraiserStatus,
+    Invoice,
     SchoolClass,
     Transaction,
     TransactionType,
     User,
+    UserRole,
 )
-from .utils import is_uuid, iso_date
+from .utils import is_uuid, iso_date, iso_timestamp
 
 # ───────────── lookups ─────────────
 
@@ -242,3 +244,199 @@ _PL_ORDER = {ch: i for i, ch in enumerate(_PL_ALPHABET)}
 def polish_sort_key(text: str) -> tuple:
     """Approximation of localeCompare(..., 'pl'): Polish letter order, case-insensitive."""
     return tuple(_PL_ORDER.get(ch, 100 + ord(ch)) for ch in text.lower())
+
+
+# ───────────── fundraisers ─────────────
+
+FUNDRAISER_NOT_FOUND = 'Nie znaleziono zbiórki'
+TRANSACTION_KINDS = {
+    'payments': (TransactionType.CONTRIBUTION, TransactionType.CONTRIBUTION_WITHDRAWAL),
+    'withdrawals': (TransactionType.TREASURER_WITHDRAWAL, TransactionType.TREASURER_DEPOSIT),
+    'refunds': (TransactionType.REFUND,),
+}
+
+
+def visible_fundraisers(user: User):
+    """Fundraisers of the classes the user sees (treasurer or parent of an ACTIVE child), closed ones included."""
+    return Fundraiser.objects.filter(school_class_id__in=user_class_ids(user))
+
+
+def require_visible_fundraiser(fundraiser_id, user: User, *, for_update: bool = False) -> Fundraiser:
+    """The fundraiser if the user may see it (admin sees all), else 404 — never leak existence.
+
+    ``for_update`` locks the row (inside ``transaction.atomic()``) so concurrent money operations
+    on one fundraiser are serialised (e.g. a payment racing the close).
+    """
+    qs = Fundraiser.objects.all()
+    if user.role != UserRole.ADMIN:
+        qs = qs.filter(school_class_id__in=user_class_ids(user))
+    if for_update:
+        qs = qs.select_for_update()
+    return get_or_404(qs, fundraiser_id, FUNDRAISER_NOT_FOUND)
+
+
+def require_manage(f: Fundraiser, user: User) -> None:
+    """Only the author (treasurer who created it) edits, closes and moves the fundraiser's money."""
+    if f.author_id != user.id:
+        raise forbidden('Tylko autor zbiórki może to zrobić')
+
+
+def require_open(f: Fundraiser) -> None:
+    """Money operations and edits only on ACTIVE fundraisers that are not blocked by the admin."""
+    if f.is_blocked:
+        raise fundraiser_closed('Zbiórka jest zablokowana przez administratora')
+    if f.status != FundraiserStatus.ACTIVE:
+        raise fundraiser_closed('Zbiórka jest zamknięta')
+
+
+def participant_children(fundraiser_ids: Iterable) -> dict[uuid.UUID, list[Child]]:
+    """fundraiser_id -> participating children (creation order, like the mock's snapshot)."""
+    links = (
+        FundraiserChild.objects.filter(fundraiser_id__in=list(fundraiser_ids), is_excluded=False)
+        .select_related('child')
+        .order_by('child__created_at', 'child__id')
+    )
+    result: dict[uuid.UUID, list[Child]] = defaultdict(list)
+    for link in links:
+        result[link.fundraiser_id].append(link.child)
+    return result
+
+
+def _participants(f: Fundraiser, children: list[Child], paid: dict, viewer: User) -> list[dict]:
+    """FundraiserParticipant[]"""
+    rows = []
+    for child in children:
+        p = paid.get((f.id, child.id), 0)
+        rows.append(
+            {
+                'childId': str(child.id),
+                'firstName': child.first_name,
+                'lastName': child.last_name,
+                'paid': p,
+                'status': status_for(p, int(f.amount_per_child)),
+                'isMine': child.parent_id == viewer.id,
+            }
+        )
+    return rows
+
+
+def _summary(f: Fundraiser, parts: list[dict]) -> dict:
+    amount = int(f.amount_per_child)
+    return {
+        'id': str(f.id),
+        'title': f.title,
+        'logoUrl': f.logo_url,
+        'classId': str(f.school_class_id),
+        'className': f.school_class.name,
+        'amountPerChild': amount,
+        'startDate': iso_date(f.start_date),
+        'endDate': iso_date(f.end_date),
+        'status': f.status,
+        'isBlocked': f.is_blocked,
+        'paidCount': sum(1 for p in parts if p['status'] == 'PAID'),
+        'partialCount': sum(1 for p in parts if p['status'] == 'PARTIAL'),
+        'totalCount': len(parts),
+        'myChildren': [
+            {
+                'childId': p['childId'],
+                'firstName': p['firstName'],
+                'paid': p['paid'],
+                'remaining': max(0, amount - p['paid']),
+                'status': p['status'],
+            }
+            for p in parts
+            if p['isMine']
+        ],
+    }
+
+
+def to_fundraiser_summaries(fundraisers: list[Fundraiser], viewer: User) -> list[dict]:
+    """FundraiserSummary[] — batched: a constant number of queries for any list length."""
+    ids = [f.id for f in fundraisers]
+    children = participant_children(ids)
+    paid = paid_map(ids)
+    return [_summary(f, _participants(f, children[f.id], paid, viewer)) for f in fundraisers]
+
+
+def fundraiser_totals(f: Fundraiser) -> dict[str, int]:
+    """totalPaidIn = Σ CONTRIBUTION − Σ CONTRIBUTION_WITHDRAWAL; totalWithdrawn = Σ TREASURER_WITHDRAWAL − Σ TREASURER_DEPOSIT."""
+    sums = dict(
+        Transaction.objects.filter(fundraiser=f).values('type').annotate(total=Sum('amount')).values_list('type', 'total')
+    )
+
+    def s(t: str) -> int:
+        return int(sums.get(t) or 0)
+
+    return {
+        'paidIn': s(TransactionType.CONTRIBUTION) - s(TransactionType.CONTRIBUTION_WITHDRAWAL),
+        'withdrawn': s(TransactionType.TREASURER_WITHDRAWAL) - s(TransactionType.TREASURER_DEPOSIT),
+    }
+
+
+def to_invoice_dto(invoice: Invoice) -> dict:
+    """InvoiceDto"""
+    return {
+        'id': str(invoice.id),
+        'title': invoice.title,
+        'amount': int(invoice.amount or 0),
+        'issueDate': iso_date(invoice.issue_date),
+        'fileUrl': invoice.file_url,
+        'createdAt': iso_timestamp(invoice.created_at),
+    }
+
+
+def to_fundraiser_detail(f: Fundraiser, viewer: User) -> dict:
+    """FundraiserDetail (port of toFundraiserDetail() in selectors.ts)."""
+    f = Fundraiser.objects.select_related('school_class', 'author', 'account').get(id=f.id)  # fresh balance & status
+    children = participant_children([f.id])[f.id]
+    parts = _participants(f, children, paid_map([f.id]), viewer)
+    totals = fundraiser_totals(f)
+    goal_total = int(f.amount_per_child) * len(parts)
+    return {
+        **_summary(f, parts),
+        'goal': f.goal or '',
+        'description': f.description,
+        'allowPartialPayments': f.allow_partial_payments,
+        'author': person(f.author),
+        'canManage': f.author_id == viewer.id,
+        'accountNumber': f.account.number,
+        'balance': int(f.account.balance),
+        'goalTotal': goal_total,
+        'totalPaidIn': totals['paidIn'],
+        'totalWithdrawn': totals['withdrawn'],
+        'missing': max(0, goal_total - totals['paidIn']),
+        'participants': parts,
+        'invoices': [to_invoice_dto(i) for i in f.invoices.order_by('created_at')],
+    }
+
+
+def to_fundraiser_transaction_rows(f: Fundraiser, kind: str) -> list[dict]:
+    """FundraiserTransactionRow[] for one tab of the fundraiser page, newest first."""
+    txs = list(
+        Transaction.objects.filter(fundraiser=f, type__in=TRANSACTION_KINDS[kind])
+        .select_related('child', 'initiated_by', 'to_account__user')
+        .order_by('-created_at', '-id')
+    )
+    paid = paid_map([f.id])
+    rows = []
+    for t in txs:
+        child = t.child
+        # A refund is shown under the parent who receives it, everything else under who made it.
+        who = t.to_account.user if t.type == TransactionType.REFUND and t.to_account.user else t.initiated_by
+        rows.append(
+            {
+                'id': str(t.id),
+                'type': t.type,
+                'child': {'id': str(child.id), 'firstName': child.first_name, 'lastName': child.last_name} if child else None,
+                'person': person(who),
+                'title': t.title,
+                'createdAt': iso_timestamp(t.created_at),
+                'amount': int(t.amount),
+                'childStatus': (
+                    status_for(paid.get((f.id, child.id), 0), int(f.amount_per_child))
+                    if child and t.type == TransactionType.CONTRIBUTION
+                    else None
+                ),
+            }
+        )
+    return rows
