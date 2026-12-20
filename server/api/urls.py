@@ -1,7 +1,7 @@
 """All routes under /api — the contract is docs/API.md (frontend: client/src/api/endpoints.ts)."""
 from django.urls import path
 
-from .views import auth, children, classes, common, dashboard, fundraiser_money, fundraisers, wallet
+from .views import auth, children, classes, common, dashboard, fundraiser_money, fundraisers, uploads, wallet
 
 urlpatterns = [
     path('health', common.health),
@@ -37,6 +37,8 @@ urlpatterns = [
     path('fundraisers/<str:fundraiser_id>/withdraw', fundraiser_money.treasurer_withdraw),
     path('fundraisers/<str:fundraiser_id>/deposit', fundraiser_money.treasurer_deposit),
     path('fundraisers/<str:fundraiser_id>/invoices', fundraiser_money.add_invoice),
+    # Uploads (files are served at /uploads/<name>, see config/urls.py)
+    path('uploads', uploads.upload),
     # Wallet
     path('wallet', wallet.wallet),
     path('wallet/transactions', wallet.wallet_transactions),
