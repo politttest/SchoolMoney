@@ -1,15 +1,18 @@
-"""Admin panel, read side — docs/API.md "Admin" (mock: handlers.ts 940–1040, BUSINESS_RULES "Admin").
+"""Admin panel — docs/API.md "Admin" (mock: handlers.ts 940–1040, BUSINESS_RULES "Admin").
 
 Every endpoint is for role ADMIN only; anyone else gets 403 FORBIDDEN.
 """
+from django.db import transaction
 from django.db.models import Sum
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from ..errors import forbidden
+from .. import schemas
+from ..errors import forbidden, not_found
 from ..models import (
     Account,
     AccountType,
+    AdminAction,
     ClassEnrollment,
     EnrollmentStatus,
     Fundraiser,
@@ -23,6 +26,8 @@ from ..models import (
 )
 from ..reports import system_report
 from ..services import polish_sort_key
+from ..utils import is_uuid
+from ..validation import parse_body
 
 
 def require_admin(user: User) -> None:
@@ -143,3 +148,35 @@ def alerts(request):
 def report(request):
     require_admin(request.user)
     return Response(system_report())
+
+
+BLOCK_TARGETS = {'users': (User, 'USER'), 'fundraisers': (Fundraiser, 'FUNDRAISER')}
+
+
+@api_view(['POST'])
+def block(request, target, target_id, action):
+    """POST /admin/{users|fundraisers}/:id/{block|unblock} -> 204, logged in admin_actions.
+
+    Same order of checks as the mock: admin, body (block only), target exists, not an admin.
+    A blocked user's token stops working at once (JWTAuthentication); a blocked fundraiser
+    rejects every money operation with 422 FUNDRAISER_CLOSED (services.require_open).
+    """
+    admin = request.user
+    require_admin(admin)
+    reason = parse_body(request, schemas.block_schema)['reason'] if action == 'block' else None
+    model, target_type = BLOCK_TARGETS.get(target, (None, None))
+    if model is None or action not in ('block', 'unblock') or not is_uuid(target_id):
+        raise not_found('Nie znaleziono')
+    with transaction.atomic():
+        # Lock the row so a block cannot interleave with a money operation on the same fundraiser.
+        entity = model.objects.select_for_update().filter(id=target_id).first()
+        if entity is None:
+            raise not_found('Nie znaleziono')
+        if model is User and entity.role == UserRole.ADMIN:
+            raise forbidden('Nie można zablokować administratora')
+        entity.is_blocked = action == 'block'
+        entity.save(update_fields=['is_blocked'])
+        AdminAction.objects.create(
+            admin=admin, target_type=target_type, target_id=entity.id, action=action.upper(), reason=reason or None
+        )
+    return Response(status=204)
