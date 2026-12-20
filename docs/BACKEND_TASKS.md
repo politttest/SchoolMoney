@@ -92,7 +92,7 @@ src/
 
 ## 6. Uploads
 
-- [ ] `multer` disk storage to `server/uploads/` (random file names, keep extension), `express.static` at `/uploads`. Validate mime (image/* for logos, pdf/jpg/png for invoices) and size limits from `LIMITS`.
+- [x] `multer` disk storage to `server/uploads/` (random file names, keep extension), `express.static` at `/uploads`. Validate mime (image/* for logos, pdf/jpg/png for invoices) and size limits from `LIMITS`.
 
 ## 7. Wallet, dashboard, reports
 
