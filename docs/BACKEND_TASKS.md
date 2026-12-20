@@ -98,7 +98,7 @@ src/
 
 - [ ] `/wallet`, `/wallet/transactions` (labels like `walletRow()` in mocks/selectors.ts), top-up, payout.
 - [ ] `/dashboard` (handlers.ts:316), `/payments/pay-all`.
-- [ ] `/reports/:type/:id` with `from`/`to` filter (port `reportFor()`).
+- [x] `/reports/:type/:id` with `from`/`to` filter (port `reportFor()`).
 
 ## 8. Chat
 
