@@ -69,8 +69,8 @@ def fundraiser_closed(message: str = 'Zbiórka jest zamknięta') -> ApiError:
     return ApiError(422, 'FUNDRAISER_CLOSED', message)
 
 
-def no_bank_account() -> ApiError:
-    return ApiError(422, 'NO_BANK_ACCOUNT', 'Brakuje środków w Portfelu. Dodaj rachunek bankowy w „Moje konto”.')
+def no_bank_account(message: str = 'Brakuje środków w Portfelu. Dodaj rachunek bankowy w „Moje konto”.') -> ApiError:
+    return ApiError(422, 'NO_BANK_ACCOUNT', message)
 
 
 INTERNAL_ERROR_MESSAGE = 'Wystąpił błąd serwera. Spróbuj ponownie.'
