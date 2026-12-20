@@ -102,7 +102,7 @@ src/
 
 ## 8. Chat
 
-- [ ] Conversations list with unread count (from `conversation_members.last_read_at`), contacts, start 1:1 (reuse existing), messages, mark read.
+- [x] Conversations list with unread count (from `conversation_members.last_read_at`), contacts, start 1:1 (reuse existing), messages, mark read.
 
 ## 9. Admin
 
