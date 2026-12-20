@@ -65,6 +65,10 @@ def insufficient_funds(message: str = 'Niewystarczające środki na koncie', fie
     return ApiError(422, 'INSUFFICIENT_FUNDS', message, field_errors)
 
 
+def fundraiser_closed(message: str = 'Zbiórka jest zamknięta') -> ApiError:
+    return ApiError(422, 'FUNDRAISER_CLOSED', message)
+
+
 INTERNAL_ERROR_MESSAGE = 'Wystąpił błąd serwera. Spróbuj ponownie.'
 
 
