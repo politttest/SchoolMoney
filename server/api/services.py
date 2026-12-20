@@ -116,7 +116,7 @@ def dues_for_children(child_ids: Iterable) -> dict[uuid.UUID, dict]:
     """child_id -> {fundraisers: [(Fundraiser, paid)], activeFundraisers, amountDue} over all open fundraisers."""
     child_ids = list(child_ids)
     links = (
-        FundraiserChild.objects.filter(child_id__in=child_ids, fundraiser__in=open_fundraisers())
+        FundraiserChild.objects.filter(child_id__in=child_ids, fundraiser__in=open_fundraisers(), is_excluded=False)
         .select_related('fundraiser')
         .order_by('fundraiser__created_at')
     )
