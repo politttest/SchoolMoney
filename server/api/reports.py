@@ -161,3 +161,10 @@ def class_report(class_id, user: User, date_from=None, date_to=None) -> dict:
         f'Raport klasy {cls.name}', cls.school_name,
         _fundraiser_transactions([f.id for f in fundraisers]), unpaid_total(active), date_from, date_to,
     )
+
+
+def system_report() -> dict:
+    """Admin report over every class and fundraiser (mock: GET /admin/report, handlers.ts 1033)."""
+    active = list(Fundraiser.objects.filter(status=FundraiserStatus.ACTIVE))
+    txs = Transaction.objects.filter(fundraiser__isnull=False).exclude(type__in=NOT_REPORTED)
+    return report_for('Raport systemowy', 'Wszystkie klasy i zbiórki', txs, unpaid_total(active))

@@ -106,7 +106,8 @@ src/
 
 ## 9. Admin
 
-- [ ] stats, users (search + treasurers filter), fundraisers, alerts, block/unblock (+ `admin_actions` row), system report.
+- [x] stats, users (search + treasurers filter), fundraisers, alerts, system report.
+- [ ] block/unblock (+ `admin_actions` row).
 - [ ] Blocked fundraiser → all money operations on it return 422 `FUNDRAISER_CLOSED`.
 
 ## 10. Switch & verify

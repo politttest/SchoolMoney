@@ -3,8 +3,9 @@
 **Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed, children & classes,
 fundraisers read side + create/edit/close (`views/fundraisers.py`), payments and treasurer
 money operations (`views/fundraiser_money.py`), wallet (`views/wallet.py`), dashboard + pay-all (`views/dashboard.py`),
-uploads (`uploads.py`, `views/uploads.py`), reports (`reports.py`, `views/reports.py`).
-Next: the rest (GitHub issues #11–#15).
+uploads (`uploads.py`, `views/uploads.py`), reports (`reports.py`, `views/reports.py`),
+admin panel read side (`views/admin.py`: stats, users, fundraisers, alerts, system report).
+Next: admin block/unblock (#13), then chat (#11), switch (#14), docs (#15).
 
 - Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 16 (psycopg 3), PyJWT + bcrypt.
 - One Django app: `api/`. No Django admin, no `django.contrib.auth` users — `api.models.User` + JWT (`api/auth.py`).
