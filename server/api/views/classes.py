@@ -74,7 +74,9 @@ def class_children(request, class_id):
     # this class's open fundraisers and who takes part in them
     class_fundraisers = {f.id: f for f in open_fundraisers().filter(school_class=cls)}
     participation: dict = {}
-    for link in FundraiserChild.objects.filter(fundraiser_id__in=class_fundraisers, child_id__in=child_ids):
+    for link in FundraiserChild.objects.filter(
+        fundraiser_id__in=class_fundraisers, child_id__in=child_ids, is_excluded=False
+    ):
         participation.setdefault(link.child_id, []).append(class_fundraisers[link.fundraiser_id])
     paid = paid_map(class_fundraisers)
     dues = dues_for_children(child_ids)  # amount due over ALL open fundraisers, like the mock
