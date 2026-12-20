@@ -8,13 +8,16 @@ import secrets
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import timezone as dt_timezone
 
-from django.db.models import Sum
+from django.db.models import Case, Q, Sum, When
 from django.utils import timezone
 
-from .dto import person
+from .dto import external_iban_of, person
 from .errors import forbidden, fundraiser_closed, not_found
+from .iban import iban_last4
 from .models import (
+    Account,
     Child,
     ClassEnrollment,
     ClassInviteCode,
@@ -440,3 +443,70 @@ def to_fundraiser_transaction_rows(f: Fundraiser, kind: str) -> list[dict]:
             }
         )
     return rows
+
+
+# ───────────── wallet ─────────────
+
+
+def to_wallet_dto(user: User, wallet: Account, *, refunds_this_month: int = 0) -> dict:
+    """WalletDto. Like the mock, top-up/payout responses report refundsThisMonth = 0."""
+    return {
+        'accountNumber': wallet.number,
+        'balance': int(wallet.balance),
+        'externalIban': external_iban_of(user),
+        'refundsThisMonth': refunds_this_month,
+    }
+
+
+def refunds_this_month(wallet: Account) -> int:
+    """Σ REFUND received by the wallet in the current (UTC) month."""
+    now = timezone.now().astimezone(dt_timezone.utc)
+    total = Transaction.objects.filter(
+        type=TransactionType.REFUND, to_account=wallet, created_at__year=now.year, created_at__month=now.month
+    ).aggregate(total=Sum('amount'))['total']
+    return int(total or 0)
+
+
+def _wallet_row(t: Transaction, wallet: Account, bank_last4: str | None) -> dict:
+    """Port of walletRow() in selectors.ts: labels per transaction type, amount signed for the wallet owner."""
+    f = t.fundraiser
+    child = f'Za: {t.child.first_name}' if t.child else None
+    title_of = f.title if f else ''
+    labels = {
+        TransactionType.TOP_UP: ('Doładowanie Portfela', f'Z rachunku{f" •••• {bank_last4}" if bank_last4 else ""}'),
+        TransactionType.CONTRIBUTION: (f'Wpłata: {title_of}', child),
+        TransactionType.CONTRIBUTION_WITHDRAWAL: (f'Wycofanie wpłaty: {title_of}', child),
+        TransactionType.TREASURER_WITHDRAWAL: (f'Wypłata ze zbiórki: {title_of}', t.title),
+        TransactionType.TREASURER_DEPOSIT: (f'Zwrot na zbiórkę: {title_of}', t.title),
+        TransactionType.REFUND: (
+            f'Zwrot: {title_of.lower()}',
+            f'Zamknięcie zbiórki, klasa {f.school_class.name}' if f else None,
+        ),
+        TransactionType.EXTERNAL_PAYOUT: (
+            'Przelew zewnętrzny',
+            f'Na rachunek •••• {iban_last4(t.external_iban)}' if t.external_iban else None,
+        ),
+    }
+    title, subtitle = labels[t.type]
+    amount = int(t.amount)
+    return {
+        'id': str(t.id),
+        'type': t.type,
+        'title': title,
+        'subtitle': subtitle,
+        'createdAt': iso_timestamp(t.created_at),
+        'amount': amount if t.to_account_id == wallet.id else -amount,
+    }
+
+
+def wallet_rows(user: User, wallet: Account) -> list[dict]:
+    """WalletTransactionRow[] newest first. On equal timestamps the auto TOP_UP comes before its payment,
+    like the mock's stable sort over insertion order."""
+    iban = external_iban_of(user)
+    txs = (
+        Transaction.objects.filter(Q(from_account=wallet) | Q(to_account=wallet))
+        .select_related('fundraiser__school_class', 'child')
+        .order_by('-created_at', Case(When(type=TransactionType.TOP_UP, then=0), default=1))
+    )
+    last4 = iban_last4(iban) if iban else None
+    return [_wallet_row(t, wallet, last4) for t in txs]
