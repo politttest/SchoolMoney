@@ -21,7 +21,7 @@ Source requirements: the PAW 2026/27 assignment (SchoolMoney).
 ## Ledger
 
 - Balances change **only** through `transactions` rows: `{type, from_account_id, to_account_id, amount > 0, fundraiser_id?, child_id?, initiated_by, title?, external_iban?}`.
-- `accounts.balance` is a cached value: update both affected balances **in the same DB transaction** as the insert (`prisma.$transaction`, use `SELECT … FOR UPDATE` or an atomic `update … where balance >= amount` to avoid races). The DB `CHECK (balance >= 0 OR type = 'EXTERNAL_WORLD')` is the last line of defence → map its violation to `422 INSUFFICIENT_FUNDS`.
+- `accounts.balance` is a cached value: update both affected balances **in the same DB transaction** as the insert (`ledger.transfer()` in `server/api/ledger.py`: `transaction.atomic()` + `SELECT … FOR UPDATE` on both accounts). The DB `CHECK (balance >= 0 OR type = 'EXTERNAL_WORLD')` is the last line of defence → map its violation to `422 INSUFFICIENT_FUNDS`.
 
 | Type | From → To | Created by |
 |---|---|---|
