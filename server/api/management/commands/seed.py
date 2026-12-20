@@ -211,7 +211,9 @@ class Seeder:
                     parent_last = last[:-3] + 'cki'
                 else:
                     parent_last = last
-                parent = self.add_user(parent_first, parent_last, email=special_emails.get(parent_first))
+                # Demo: Anna has no bank account (NO_BANK_ACCOUNT scenario), like the mock.
+                iban = None if parent_first == 'Anna' else DEFAULT_IBAN
+                parent = self.add_user(parent_first, parent_last, email=special_emails.get(parent_first), iban=iban)
             children_3b.append(self.add_child(c3b, parent, first, last, birth))
 
         # pending requests (Figma: "Czekają na potwierdzenie")
@@ -222,10 +224,18 @@ class Seeder:
         kuba = self.add_child(c1a, marta, 'Jakub', 'Nowak', '2020-09-30')
         names_1a = ['Ola', 'Staś', 'Nina', 'Antek', 'Zuzia', 'Leon', 'Maja', 'Franek', 'Hela', 'Ignacy', 'Lilka',
                     'Bruno', 'Tosia', 'Janek', 'Iga', 'Borys', 'Ida', 'Kuba', 'Mila', 'Olek', 'Ewka']
-        children_1a = [
-            self.add_child(c1a, krystyna, name, ['Lis', 'Kos', 'Mróz', 'Bąk'][i % 4], '2020-05-15')
-            for i, name in enumerate(names_1a)
+        # Every child has its own family; Krystyna (treasurer) is the parent of Ola only.
+        parents_1a = [
+            ('Agnieszka', 'Kos'), ('Bartosz', 'Mróz'), ('Daria', 'Bąk'), ('Emil', 'Wilk'), ('Fabian', 'Kruk'),
+            ('Grażyna', 'Zięba'), ('Henryk', 'Gil'), ('Irena', 'Kania'), ('Jacek', 'Dudek'), ('Karolina', 'Szpak'),
+            ('Leszek', 'Czapla'), ('Małgorzata', 'Jeż'), ('Norbert', 'Ryś'), ('Oliwia', 'Żuraw'), ('Patryk', 'Grzyb'),
+            ('Renata', 'Pająk'), ('Sebastian', 'Słowik'), ('Teresa', 'Ptak'), ('Wojciech', 'Socha'), ('Zenon', 'Kot'),
         ]
+        children_1a = [self.add_child(c1a, krystyna, names_1a[0], 'Lis', '2020-05-15')]
+        for i, name in enumerate(names_1a[1:], start=1):
+            parent_first, parent_last = parents_1a[i - 1]
+            birth = f'2020-{1 + i % 12:02d}-{3 + i:02d}'
+            children_1a.append(self.add_child(c1a, self.add_user(parent_first, parent_last), name, parent_last, birth))
         # 2C — a few children of Robert's class
         children_2c = [self.add_child(c2c, robert, name, 'Bielak', '2019-04-04') for name in ('Ala', 'Bartek', 'Celka')]
 
@@ -259,7 +269,7 @@ class Seeder:
         gifts = self.add_fundraiser(
             c1a, krystyna, 'SM6110200000901244770031', [kuba, *children_1a],
             title='Prezenty na Mikołajki', goal='Drobne prezenty dla całej klasy', description=None,
-            amount_per_child=3000, start_date='2026-11-20', end_date='2026-12-04', allow_partial_payments=False,
+            amount_per_child=3000, start_date='2026-11-20', end_date='2026-12-11', allow_partial_payments=False,
         )
         for i, child in enumerate(children_1a[:11]):
             self.pay(gifts, child, 3000, f'2026-11-2{i % 9}T09:00:00.000Z')

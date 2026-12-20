@@ -48,3 +48,17 @@ def test_seed_runs_only_on_empty_database(seeded):
     users = User.objects.count()
     call_command('seed')
     assert User.objects.count() == users
+
+
+def test_mock_demo_data_review(seeded):
+    """Changes from the mock's demo data review (PR #16)."""
+    from api.dto import external_iban_of
+    from api.models import Child
+
+    assert external_iban_of(User.objects.get(email='anna.h@example.com')) is None
+    ola = Child.objects.get(first_name='Ola', last_name='Lis')
+    assert ola.parent.email == 'krystyna.lis@example.com'
+    others_1a = Child.objects.filter(enrollments__school_class__name='1A').exclude(id=ola.id).exclude(first_name='Jakub')
+    assert others_1a.count() == 20
+    assert others_1a.values('parent').distinct().count() == 20
+    assert str(Fundraiser.objects.get(amount_per_child=3000, allow_partial_payments=False).end_date) == '2026-12-11'
