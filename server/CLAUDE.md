@@ -2,8 +2,9 @@
 
 **Status: in progress.** Done: models + migrations, auth (`/auth/*`, `/me`), ledger, seed, children & classes,
 fundraisers read side + create/edit/close (`views/fundraisers.py`), payments and treasurer
-money operations (`views/fundraiser_money.py`), wallet (`views/wallet.py`), dashboard + pay-all (`views/dashboard.py`).
-Next: uploads, then the rest (GitHub issues #7, #10–#15).
+money operations (`views/fundraiser_money.py`), wallet (`views/wallet.py`), dashboard + pay-all (`views/dashboard.py`),
+uploads (`uploads.py`, `views/uploads.py`).
+Next: the rest (GitHub issues #10–#15).
 
 - Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 16 (psycopg 3), PyJWT + bcrypt.
 - One Django app: `api/`. No Django admin, no `django.contrib.auth` users — `api.models.User` + JWT (`api/auth.py`).
@@ -23,6 +24,7 @@ Next: uploads, then the rest (GitHub issues #7, #10–#15).
 | `auth.py` | bcrypt, JWT (`{sub, iat, exp}`, 7 days), `JWTAuthentication` (rejects blocked users) |
 | `dto.py` | rows → response shapes from `shared/src/api-types.ts` (camelCase, ints, ISO dates) |
 | `payments.py` | write-side payment logic: `validate_payment()`, `pay_for_child()` (wallet first, auto TOP_UP) — reused by pay-all |
+| `uploads.py` | `save_upload()` (type from magic bytes, per-type size limit, random name) and `stored_path()` for `GET /uploads/<name>` |
 | `services.py` | read-side logic (port of `mocks/selectors.ts`): visibility, paid per child, amount due, class/child DTOs, wallet rows |
 | `views/*.py`, `urls.py` | endpoints; the contract is `docs/API.md` |
 | `management/commands/seed.py` | demo data = port of `client/src/mocks/db.ts` |
