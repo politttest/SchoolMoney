@@ -6,7 +6,7 @@ money operations (`views/fundraiser_money.py`), wallet (`views/wallet.py`), dash
 uploads (`uploads.py`, `views/uploads.py`), reports (`reports.py`, `views/reports.py`),
 admin panel (`views/admin.py`: stats, users, fundraisers, alerts, system report, block/unblock + `admin_actions`),
 chat (`views/chat.py`: conversations, contacts, messages, unread).
-Next: switch the frontend to this backend (#14), docs (#15).
+Verified end to end with the frontend (#14): `scripts/smoke_e2e.py` runs the whole manual checklist through nginx.
 
 - Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 16 (psycopg 3), PyJWT + bcrypt.
 - One Django app: `api/`. No Django admin, no `django.contrib.auth` users — `api.models.User` + JWT (`api/auth.py`).
@@ -51,6 +51,7 @@ python manage.py migrate
 python manage.py seed                               # only if DB is empty
 python manage.py runserver 3000                     # http://localhost:3000/api/health
 python -m pytest                                    # tests
+python scripts/smoke_e2e.py                         # end-to-end checklist against http://localhost:8080 (fresh seed!)
 ```
 
 ## Env (`server/.env`, see `.env.example`)

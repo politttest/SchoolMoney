@@ -112,9 +112,10 @@ src/
 
 ## 10. Switch & verify
 
-- [ ] `client/.env.local`: `VITE_USE_MOCKS=false`, `npm run dev:server` + `npm run dev:client`, click through every screen (checklist below).
-- [ ] `docker compose up --build` → http://localhost:8080 works end-to-end.
-- [ ] `npm test` and `npm run typecheck` green.
+- [x] `client/.env.local`: `VITE_USE_MOCKS=false`, `npm run dev:server` + `npm run dev:client`, click through every screen (checklist below).
+- [x] `docker compose up --build` → http://localhost:8080 works end-to-end.
+- [x] `npm test` and `npm run typecheck` green.
+- [x] Automated version of the checklist below: `python server/scripts/smoke_e2e.py` (on a fresh seed, see the script's docstring).
 
 ### Manual smoke checklist (real backend)
 Login (parent/admin/blocked) · register with class code · dashboard numbers · pay full / partial / for other child · withdraw own payment · create fundraiser with logo · edit · treasurer withdraw / deposit / invoice upload · close with refunds · class code regenerate · approve/reject child · remove child · wallet top-up / payout · reports (3 types, date filter, CSV, print) · chat send / new conversation / unread badge · admin block/unblock user & fundraiser · admin report · admin contact with treasurer.
