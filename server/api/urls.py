@@ -1,7 +1,7 @@
 """All routes under /api — the contract is docs/API.md (frontend: client/src/api/endpoints.ts)."""
 from django.urls import path
 
-from .views import auth, children, classes, common, dashboard, fundraiser_money, fundraisers, reports, uploads, wallet
+from .views import admin, auth, children, classes, common, dashboard, fundraiser_money, fundraisers, reports, uploads, wallet
 
 urlpatterns = [
     path('health', common.health),
@@ -46,4 +46,10 @@ urlpatterns = [
     path('wallet/payout', wallet.payout),
     # Reports
     path('reports/<str:report_type>/<str:object_id>', reports.report),
+    # Admin (read side; block/unblock: issue #13)
+    path('admin/stats', admin.stats),
+    path('admin/users', admin.users),
+    path('admin/fundraisers', admin.fundraisers),
+    path('admin/alerts', admin.alerts),
+    path('admin/report', admin.report),
 ]
