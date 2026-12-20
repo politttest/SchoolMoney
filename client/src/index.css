@@ -84,18 +84,120 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* Print: reports -> "Pobierz PDF" uses window.print(). Only the .print-area is printed. */
+/* Print: "Pobierz PDF" = window.print(). Only the paper report (.print-doc, see PrintableReport.tsx)
+   is printed: A4 portrait, black on white, no scrolling — long tables continue on the next page. */
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm;
+    @bottom-right {
+      content: 'Strona ' counter(page) ' z ' counter(pages);
+      font-size: 8pt;
+      color: #555;
+    }
   }
-  .print-area,
-  .print-area * {
-    visibility: visible;
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+    color-scheme: light;
   }
-  .print-area {
-    position: absolute;
-    inset: 0;
-    border: none !important;
+  body > *:not(.print-doc) {
+    display: none !important;
+  }
+  .print-doc {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 9.5pt;
+    line-height: 1.35;
+    color: #111;
+  }
+  .print-doc h1 {
+    font-family: var(--font-display);
+    font-size: 17pt;
+    font-weight: 700;
+    margin: 1mm 0;
+  }
+  .print-doc h2 {
+    font-size: 11pt;
+    font-weight: 700;
+    margin: 7mm 0 2mm;
+    break-after: avoid;
+  }
+  .print-doc__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8mm;
+    padding-bottom: 4mm;
+    border-bottom: 1.5pt solid #111;
+  }
+  .print-doc__brand {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #555;
+  }
+  .print-doc__muted {
+    color: #555;
+    font-size: 9pt;
+  }
+  .print-doc__right {
+    text-align: right;
+  }
+  .print-doc table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-doc__summary {
+    margin-top: 5mm;
+    break-inside: avoid;
+  }
+  .print-doc__summary td {
+    width: 25%;
+    border: 0.75pt solid #999;
+    padding: 2.5mm 3mm;
+  }
+  .print-doc__summary span {
+    display: block;
+    font-size: 8.5pt;
+    color: #555;
+  }
+  .print-doc__summary strong {
+    font-size: 13pt;
+  }
+  .print-doc__rows th {
+    text-align: left;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #333;
+    padding: 1.5mm 2mm;
+    border-bottom: 1pt solid #111;
+  }
+  .print-doc__rows td {
+    padding: 1.2mm 2mm;
+    border-bottom: 0.5pt solid #ccc;
+    vertical-align: top;
+  }
+  .print-doc__rows thead {
+    display: table-header-group; /* repeat column headers on every A4 page */
+  }
+  .print-doc__rows tfoot {
+    display: table-row-group; /* total only once, at the end */
+  }
+  .print-doc__rows tfoot td {
+    font-weight: 700;
+    border-top: 1pt solid #111;
+    border-bottom: none;
+  }
+  .print-doc__rows tr {
+    break-inside: avoid;
+  }
+  .print-doc footer {
+    margin-top: 8mm;
+    padding-top: 2mm;
+    border-top: 0.5pt solid #ccc;
   }
 }

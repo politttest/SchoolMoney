@@ -26,9 +26,11 @@ export function SelectedClassProvider({ children }: { children: ReactNode }) {
 
   const selected = classes.find((c) => c.id === selectedId) ?? classes.find((c) => c.isTreasurer) ?? classes[0] ?? null;
 
+  // Fall back to the default class only if nothing valid is selected yet
+  // (functional update: never overwrite a choice made in the same render, e.g. by ClassPage).
   useEffect(() => {
-    if (selected && selected.id !== selectedId) setSelectedId(selected.id);
-  }, [selected, selectedId]);
+    if (selected && selected.id !== selectedId) setSelectedId((prev) => (prev && classes.some((c) => c.id === prev) ? prev : selected.id));
+  }, [selected, selectedId, classes]);
 
   const select = (id: string) => {
     setSelectedId(id);

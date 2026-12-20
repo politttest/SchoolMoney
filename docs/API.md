@@ -143,7 +143,7 @@ Row labels (title/subtitle per transaction type) — copy from `walletRow()` in 
 | GET | `/reports/child/:id` | parent of child or treasurer of its class | same | `ReportDto` | 817 |
 | GET | `/reports/class/:id` | member | same | `ReportDto` | 833 |
 
-Row/summary computation: `reportFor()` handlers.ts:168. CSV/PDF export is done in the browser.
+Summary: `paidIn` = Σ CONTRIBUTION − Σ CONTRIBUTION_WITHDRAWAL; `withdrawn` = Σ TREASURER_WITHDRAWAL + Σ REFUND − Σ TREASURER_DEPOSIT (everything that left the fundraiser accounts); `balance` = paidIn − withdrawn (equals the real account balance); `missing` = unpaid part of ACTIVE fundraisers. Row/summary computation: `reportFor()` handlers.ts:168. CSV/PDF export is done in the browser.
 
 ### Chat (polling every 4 s, no WebSocket)
 

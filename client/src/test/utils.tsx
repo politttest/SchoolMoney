@@ -10,6 +10,7 @@ export const USERS = {
   marta: 'u-marta', // parent + treasurer of 3B (Figma)
   admin: 'u-admin',
   ewa: 'u-kaczmarek', // parent in 3B, not a treasurer
+  anna: 'u-hajduk', // parent in 3B without a bank account, owes 45 zł
 } as const;
 
 /** Renders the whole app at `path` (real routes, guards and MSW mock API). */

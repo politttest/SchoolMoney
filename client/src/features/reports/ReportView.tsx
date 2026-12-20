@@ -4,8 +4,9 @@ import { Badge } from '../../components/ui/feedback';
 import { Table, Td, Th } from '../../components/ui/Table';
 import { cn } from '../../lib/cn';
 import { formatDateShort, formatPLN } from '../../lib/format';
+import { PrintableReport } from './PrintableReport';
 
-/** Printable report card (window.print() prints only .print-area). */
+/** On-screen report preview; the paper version is <PrintableReport> (window.print()). */
 export function ReportView({ report }: { report: ReportDto }) {
   const s = report.summary;
   const tiles = [
@@ -15,7 +16,8 @@ export function ReportView({ report }: { report: ReportDto }) {
     { label: 'Brakuje', value: s.missing },
   ];
   return (
-    <Card className="print-area flex flex-col gap-5 sm:px-7 sm:py-7">
+    <Card className="flex flex-col gap-5 sm:px-7 sm:py-7">
+      <PrintableReport report={report} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] font-bold">{report.title}</h2>

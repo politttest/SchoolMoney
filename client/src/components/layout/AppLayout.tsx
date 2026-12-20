@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, Plus, Wallet } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { CreateClassModal } from '../../features/classes/CreateClassModal';
@@ -9,8 +9,22 @@ import { SelectedClassProvider, useSelectedClass } from './SelectedClass';
 import { NavTabs, NotificationsButton, ThemeToggle, TopBarShell, UserMenu, type NavItem } from './TopBar';
 
 function ClassSelector() {
-  const { classes, selected, select } = useSelectedClass();
+  const { classes, selected, select: setSelected } = useSelectedClass();
   const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+
+  // Pages tied to one class follow the selector, so the content always matches "Klasa X ▾".
+  const select = (id: string) => {
+    setSelected(id);
+    if (pathname.startsWith('/classes/')) navigate(`/classes/${id}`);
+    else if (/^\/fundraisers\/[^/]+/.test(pathname) && pathname !== '/fundraisers/new') navigate('/fundraisers');
+    else if (pathname === '/reports') {
+      // drop the explicitly chosen subject so the report switches to the new class
+      const type = new URLSearchParams(search).get('type');
+      navigate(type ? `/reports?type=${type}` : '/reports');
+    }
+  };
   return (
     <>
       <Dropdown

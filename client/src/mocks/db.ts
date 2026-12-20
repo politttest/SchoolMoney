@@ -205,7 +205,10 @@ function seed(): MockDb {
     const parent = parentFirst ? addUser(`u-${ln.toLowerCase()}`, parentFirst, parentFirst === 'Ewa' || parentFirst === 'Anna' ? ln : parentLast) : marta;
     if (parentFirst === 'Ewa') parent.email = 'ewa.k@example.com';
     if (parentFirst === 'Jan') parent.email = 'jan.t@example.com';
-    if (parentFirst === 'Anna') parent.email = 'anna.h@example.com';
+    if (parentFirst === 'Anna') {
+      parent.email = 'anna.h@example.com';
+      parent.externalIban = null; // demo: parent without a bank account (NO_BANK_ACCOUNT scenario)
+    }
     return addChild('c-3b', parent, fn, ln, bd);
   });
   // pending requests (Figma: "Czekają na potwierdzenie")
@@ -239,7 +242,35 @@ function seed(): MockDb {
     'Olek',
     'Ewka',
   ];
-  const c1a = names1a.map((fn, i) => addChild('c-1a', krystyna, fn, ['Lis', 'Kos', 'Mróz', 'Bąk'][i % 4], '2020-05-15'));
+  // every child has its own family; Krystyna (treasurer) is the parent of Ola only
+  const parents1a: [string, string][] = [
+    ['Agnieszka', 'Kos'],
+    ['Bartosz', 'Mróz'],
+    ['Daria', 'Bąk'],
+    ['Emil', 'Wilk'],
+    ['Fabian', 'Kruk'],
+    ['Grażyna', 'Zięba'],
+    ['Henryk', 'Gil'],
+    ['Irena', 'Kania'],
+    ['Jacek', 'Dudek'],
+    ['Karolina', 'Szpak'],
+    ['Leszek', 'Czapla'],
+    ['Małgorzata', 'Jeż'],
+    ['Norbert', 'Ryś'],
+    ['Oliwia', 'Żuraw'],
+    ['Patryk', 'Grzyb'],
+    ['Renata', 'Pająk'],
+    ['Sebastian', 'Słowik'],
+    ['Teresa', 'Ptak'],
+    ['Wojciech', 'Socha'],
+    ['Zenon', 'Kot'],
+  ];
+  const c1a = names1a.map((fn, i) => {
+    if (i === 0) return addChild('c-1a', krystyna, fn, 'Lis', '2020-05-15');
+    const [pf, pl] = parents1a[i - 1];
+    const birth = `2020-${String(1 + (i % 12)).padStart(2, '0')}-${String(3 + i).padStart(2, '0')}`;
+    return addChild('c-1a', addUser(`u-1a-${i}`, pf, pl), fn, pl, birth);
+  });
   // 2C — a few children of Robert's class
   const c2c = ['Ala', 'Bartek', 'Celka'].map((fn) => addChild('c-2c', robert, fn, 'Bielak', '2019-04-04'));
 
@@ -347,7 +378,7 @@ function seed(): MockDb {
       description: null,
       amountPerChild: 3000,
       startDate: '2026-11-20',
-      endDate: '2026-12-04',
+      endDate: '2026-12-11',
       allowPartialPayments: false,
       participantIds: [kuba.id, ...c1a.map((c) => c.id)],
     },
@@ -521,7 +552,7 @@ function seed(): MockDb {
 }
 
 // ── persistence: survive page reloads in the browser (handy for demos); fresh DB in tests ──
-const STORAGE_KEY = 'sm-mock-db-v1';
+const STORAGE_KEY = 'sm-mock-db-v2';
 const canPersist = typeof window !== 'undefined' && typeof localStorage !== 'undefined' && import.meta.env.MODE !== 'test';
 
 function load(): MockDb {
