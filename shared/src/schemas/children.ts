@@ -19,6 +19,7 @@ export const childSchema = z.object({
   firstName: personNameSchema('imię'),
   lastName: personNameSchema('nazwisko'),
   birthDate: birthDateSchema,
+  /** URL from POST /api/uploads (PNG, JPG or SVG); empty or missing = no photo (on PATCH: removes it) */
   avatarUrl: z.string().optional(),
 });
 export type ChildInput = z.infer<typeof childSchema>;

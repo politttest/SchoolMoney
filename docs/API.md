@@ -68,8 +68,8 @@ pay-all: for every ACTIVE, non-blocked fundraiser visible to the user, pay the f
 | Method | Path | Auth | Body | Response | Mock |
 |---|---|---|---|---|---|
 | GET | `/children` | U | — | `ChildDto[]` (own children) | 365 |
-| POST | `/children` | U | `childSchema` | `201 ChildDto` | 370 |
-| PATCH | `/children/:id` | owner | `childSchema` | `ChildDto` | 378 |
+| POST | `/children` | U | `childSchema` (`avatarUrl` = URL from `POST /uploads`, optional) | `201 ChildDto` | 370 |
+| PATCH | `/children/:id` | owner | `childSchema` (full edit: no `avatarUrl` = photo removed) | `ChildDto` | 378 |
 | DELETE | `/children/:id` | owner | — | `204` | 387 |
 | POST | `/children/:id/join-class` | owner | `joinClassSchema` | `ChildDto` | 398 |
 | POST | `/children/:id/leave-class` | owner | — | `ChildDto` | 418 |

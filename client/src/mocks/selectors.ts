@@ -115,7 +115,7 @@ export function toChildDto(child: MChild, viewerId: string): ChildDto {
     firstName: child.firstName,
     lastName: child.lastName,
     birthDate: child.birthDate,
-    avatarUrl: null,
+    avatarUrl: child.avatarUrl ?? null,
     class: c ? { id: c.id, name: c.name, schoolName: c.schoolName, isTreasurer: c.treasurerId === viewerId } : null,
     enrollmentStatus: e ? (e.status as 'PENDING' | 'ACTIVE') : null,
     activeFundraisers: activeFundraisersFor(child.id).length,

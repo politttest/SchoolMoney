@@ -64,6 +64,24 @@ class TestChildren:
         r = world['as_ewa'].patch(f"/api/children/{child['id']}", {**CHILD, 'firstName': 'Zofia'}, format='json')
         assert r.status_code == 200 and r.json()['firstName'] == 'Zofia'
 
+    def test_avatar_saved_changed_and_removed(self, world):
+        child = add_child(world['as_ewa'], {**CHILD, 'avatarUrl': '/uploads/' + 'a' * 32 + '.png'})
+        assert child['avatarUrl'] == '/uploads/' + 'a' * 32 + '.png'
+        url = f"/api/children/{child['id']}"
+        r = world['as_ewa'].patch(url, {**CHILD, 'avatarUrl': '/uploads/' + 'b' * 32 + '.jpg'}, format='json')
+        assert r.json()['avatarUrl'] == '/uploads/' + 'b' * 32 + '.jpg'
+        assert world['as_ewa'].get('/api/children').json()[0]['avatarUrl'].endswith('.jpg')
+        # full edit: an empty or missing photo removes it
+        assert world['as_ewa'].patch(url, {**CHILD, 'avatarUrl': ''}, format='json').json()['avatarUrl'] is None
+        world['as_ewa'].patch(url, {**CHILD, 'avatarUrl': '/uploads/' + 'c' * 32 + '.png'}, format='json')
+        assert world['as_ewa'].patch(url, CHILD, format='json').json()['avatarUrl'] is None
+
+    def test_avatar_in_class_children_table(self, world):
+        child = add_child(world['as_ewa'], {**CHILD, 'avatarUrl': '/uploads/' + 'a' * 32 + '.png'})
+        ClassEnrollment.objects.create(child_id=child['id'], school_class=world['cls'], status='ACTIVE')
+        rows = world['as_marta'].get(f"/api/classes/{world['cls'].id}/children").json()
+        assert rows[0]['avatarUrl'] == '/uploads/' + 'a' * 32 + '.png'
+
     def test_someone_elses_child_is_404(self, world):
         child = add_child(world['as_ewa'])
         for method, url in [('patch', f"/api/children/{child['id']}"), ('delete', f"/api/children/{child['id']}"),

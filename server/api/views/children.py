@@ -33,6 +33,7 @@ def children(request):
         first_name=data['firstName'],
         last_name=data['lastName'],
         birth_date=date.fromisoformat(data['birthDate']),
+        avatar_url=data.get('avatarUrl') or None,
     )
     return Response(to_child_dto(child, user), status=201)
 
@@ -46,7 +47,8 @@ def child_detail(request, child_id):
         child.first_name = data['firstName']
         child.last_name = data['lastName']
         child.birth_date = date.fromisoformat(data['birthDate'])
-        child.save(update_fields=['first_name', 'last_name', 'birth_date'])
+        child.avatar_url = data.get('avatarUrl') or None  # full edit: no photo sent = photo removed
+        child.save(update_fields=['first_name', 'last_name', 'birth_date', 'avatar_url'])
         return Response(to_child_dto(child, user))
 
     if Transaction.objects.filter(child=child).exists():

@@ -143,7 +143,7 @@ function ChildCard({ child, onEdit, onLeave, onDelete }: { child: ChildDto; onEd
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-4">
-        <Avatar text={initials(child.firstName, child.lastName)} size={56} square />
+        <Avatar text={initials(child.firstName, child.lastName)} src={child.avatarUrl} size={56} square />
         <div className="min-w-0 flex-1">
           <p className="text-[19px] font-semibold">
             {child.firstName} {child.lastName}
