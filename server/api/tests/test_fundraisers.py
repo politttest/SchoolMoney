@@ -1,6 +1,9 @@
 """Fundraisers: read side + lifecycle (issues #3, #4; docs/API.md "Fundraisers", BUSINESS_RULES §Fundraisers, §Closing)."""
+from datetime import timedelta
+
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 
 from api.ledger import transfer
 from api.models import (
@@ -29,7 +32,11 @@ FUNDRAISER = {
 
 
 def enrol(cls: SchoolClass, parent: User, first: str) -> Child:
-    child = Child.objects.create(parent=parent, first_name=first, last_name=parent.last_name)
+    # Participants are listed in child creation order. Children made in one clock tick here would be ordered by
+    # their random UUID, so give each one a strictly later created_at (in the app each child is its own request).
+    last = Child.objects.order_by('-created_at').values_list('created_at', flat=True).first()
+    created_at = max(timezone.now(), last + timedelta(microseconds=1)) if last else timezone.now()
+    child = Child.objects.create(parent=parent, first_name=first, last_name=parent.last_name, created_at=created_at)
     ClassEnrollment.objects.create(child=child, school_class=cls, status='ACTIVE')
     return child
 
