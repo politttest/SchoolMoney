@@ -380,7 +380,14 @@ export const handlers = [
   http.post(`${API}/children`, async ({ request }) => {
     const user = auth(request);
     const input = await body(request, childSchema);
-    const child = { id: newId('ch'), parentId: user.id, firstName: input.firstName, lastName: input.lastName, birthDate: input.birthDate };
+    const child = {
+      id: newId('ch'),
+      parentId: user.id,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      birthDate: input.birthDate,
+      avatarUrl: input.avatarUrl || null,
+    };
     db.children.push(child);
     return ok(toChildDto(child, user.id), 201);
   }),
@@ -390,7 +397,7 @@ export const handlers = [
     const child = childById(String(params.id));
     if (!child || child.parentId !== user.id) fail(404, 'NOT_FOUND', 'Nie znaleziono dziecka');
     const input = await body(request, childSchema);
-    Object.assign(child, { firstName: input.firstName, lastName: input.lastName, birthDate: input.birthDate });
+    Object.assign(child, { firstName: input.firstName, lastName: input.lastName, birthDate: input.birthDate, avatarUrl: input.avatarUrl || null });
     return ok(toChildDto(child, user.id));
   }),
 
@@ -471,6 +478,7 @@ export const handlers = [
         firstName: child.firstName,
         lastName: child.lastName,
         birthDate: child.birthDate,
+        avatarUrl: child.avatarUrl ?? null,
         parent: person(parent),
         paidFundraisers: mine.filter((f) => paidFor(f.id, childId) >= f.amountPerChild).length,
         activeFundraisers: mine.length,

@@ -101,7 +101,7 @@ export function DashboardPage() {
           <Card className="flex flex-col gap-3">
             {children.data?.map((c) => (
               <div key={c.id} className="flex items-center gap-3">
-                <Avatar text={initials(c.firstName, c.lastName)} />
+                <Avatar text={initials(c.firstName, c.lastName)} src={c.avatarUrl} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">
                     {c.firstName} {c.lastName}

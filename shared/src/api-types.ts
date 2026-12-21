@@ -78,6 +78,7 @@ export interface ClassChildRow {
   firstName: string;
   lastName: string;
   birthDate: string | null;
+  avatarUrl: string | null;
   parent: { id: string; firstName: string; lastName: string };
   /** active fundraisers fully paid / all active fundraisers of the class */
   paidFundraisers: number;
