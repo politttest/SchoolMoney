@@ -101,6 +101,23 @@ class TestMessages:
         assert [c['id'] for c in world['as_ewa'].get('/api/conversations').json()] == [b, a]
 
 
+class TestMessageOrder:
+    def test_same_clock_tick_keeps_send_order(self, world, monkeypatch):
+        """Messages sent within one clock tick (common on Windows) still come back in send order."""
+        from django.utils import timezone as tz
+        frozen = tz.now()
+        monkeypatch.setattr('django.utils.timezone.now', lambda: frozen)
+        monkeypatch.setattr(Message._meta.get_field('created_at'), 'default', lambda: frozen)
+        conv = start(world['as_ewa'], world['jan']).json()['id']
+        for text in ['jeden', 'dwa', 'trzy', 'cztery', 'pięć']:
+            assert send(world['as_ewa'], conv, text).status_code == 201
+        msgs = world['as_jan'].get(f'/api/conversations/{conv}/messages').json()
+        assert [m['content'] for m in msgs] == ['jeden', 'dwa', 'trzy', 'cztery', 'pięć']
+        assert summary(world['as_jan'], conv)['lastMessage']['content'] == 'pięć'
+        assert summary(world['as_jan'], conv)['unreadCount'] == 5
+        assert summary(world['as_ewa'], conv)['unreadCount'] == 0
+
+
 class TestClassGroup:
     def test_class_group_after_approval(self, world):
         cls = world['as_marta'].post('/api/classes', {'name': '4A', 'schoolName': 'SP 12', 'schoolYear': '2026/27'},

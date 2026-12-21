@@ -3,6 +3,8 @@
 The frontend polls every 4 s, so the list endpoints use a constant number of queries.
 Unread = messages from others newer than the viewer's conversation_members.last_read_at.
 """
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -196,9 +198,17 @@ def messages(request, conversation_id):
         rows = Message.objects.filter(conversation=conv).select_related('sender').order_by('created_at', 'id')
         return Response([_message_dto(m, user) for m in rows])
     data = parse_body(request, schemas.message_schema)
-    m = Message.objects.create(conversation=conv, sender=user, content=data['content'])
-    # what I wrote myself is read
-    ConversationMember.objects.filter(conversation=conv, user=user).update(last_read_at=m.created_at)
+    with transaction.atomic():
+        # Lock the conversation so sends in it are serialised, and keep created_at strictly increasing:
+        # two messages in the same clock tick would otherwise be ordered by their random UUID.
+        Conversation.objects.select_for_update().filter(id=conv.id).first()
+        now = timezone.now()
+        last = Message.objects.filter(conversation=conv).order_by('-created_at').values_list('created_at', flat=True).first()
+        if last is not None and now <= last:
+            now = last + timedelta(microseconds=1)
+        m = Message.objects.create(conversation=conv, sender=user, content=data['content'], created_at=now)
+        # what I wrote myself is read
+        ConversationMember.objects.filter(conversation=conv, user=user).update(last_read_at=m.created_at)
     return Response(_message_dto(m, user), status=201)
 
 
