@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMITS, amountSchema, idSchema, isoDateSchema, moneyInputSchema } from './common';
+import { LIMITS, amountSchema, idSchema, isoDateSchema, moneyInputSchema, warsawToday } from './common';
 
 const fundraiserFields = {
   title: z
@@ -32,16 +32,56 @@ const datesInOrder = <T extends DatesShape>(v: T, ctx: z.RefinementCtx) => {
   }
 };
 
+export const START_IN_PAST = 'Data rozpoczęcia nie może być w przeszłości';
+export const END_IN_PAST = 'Data zakończenia nie może być w przeszłości';
+
+/**
+ * Dates cannot be in the past (today = Polish date, see warsawToday).
+ * A new fundraiser starts today or later. When editing, the end date cannot be in the past, and the start date
+ * may stay as it was (a running fundraiser started earlier) but a changed start date cannot be in the past.
+ * Pass `originalStartDate` when editing.
+ */
+export function fundraiserDatesIssue(
+  v: DatesShape,
+  originalStartDate?: string,
+  today: string = warsawToday(),
+): { path: 'startDate' | 'endDate'; message: string } | null {
+  if (v.startDate < today && v.startDate !== originalStartDate) return { path: 'startDate', message: START_IN_PAST };
+  if (v.endDate < today) return { path: 'endDate', message: END_IN_PAST };
+  return null;
+}
+
+const datesNotInPast =
+  (originalStartDate?: string) =>
+  <T extends DatesShape>(v: T, ctx: z.RefinementCtx) => {
+    const issue = fundraiserDatesIssue(v, originalStartDate);
+    if (issue) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.path], message: issue.message });
+  };
+
 /** POST /api/fundraisers (server-side validation). */
-export const createFundraiserSchema = z.object({ classId: idSchema, ...fundraiserFields }).superRefine(datesInOrder);
+export const createFundraiserSchema = z
+  .object({ classId: idSchema, ...fundraiserFields })
+  .superRefine(datesInOrder)
+  .superRefine(datesNotInPast());
 export type CreateFundraiserInput = z.infer<typeof createFundraiserSchema>;
 
-/** PATCH /api/fundraisers/:id — full edit by the author (classId cannot change). */
+/**
+ * PATCH /api/fundraisers/:id — full edit by the author (classId cannot change).
+ * The server also applies fundraiserDatesIssue(values, <stored startDate>).
+ */
 export const updateFundraiserSchema = z.object(fundraiserFields).superRefine(datesInOrder);
 export type UpdateFundraiserInput = z.infer<typeof updateFundraiserSchema>;
 
-/** Client form: amount typed as text ("35,00"), output identical to updateFundraiserSchema. */
-export const fundraiserFormSchema = z.object({ ...fundraiserFields, amountPerChild: moneyInputSchema }).superRefine(datesInOrder);
+/**
+ * Client form: amount typed as text ("35,00"), output identical to updateFundraiserSchema.
+ * `originalStartDate` = the stored start date when editing (undefined for a new fundraiser).
+ */
+export const fundraiserFormSchemaFor = (originalStartDate?: string) =>
+  z
+    .object({ ...fundraiserFields, amountPerChild: moneyInputSchema })
+    .superRefine(datesInOrder)
+    .superRefine(datesNotInPast(originalStartDate));
+export const fundraiserFormSchema = fundraiserFormSchemaFor();
 export type FundraiserFormValues = z.input<typeof fundraiserFormSchema>;
 
 export const invoiceSchema = z.object({

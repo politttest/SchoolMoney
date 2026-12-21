@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { warsawToday } from '@schoolmoney/shared';
 import { findHeading, money, renderApp } from './utils';
+
+/** Polish date `days` from today (YYYY-MM-DD); fundraiser dates cannot be in the past. */
+const inDays = (days: number) => warsawToday(new Date(Date.now() + days * 86_400_000));
 
 const theatrePath = async (user: ReturnType<typeof renderApp>['user']) => {
   await user.click(await screen.findByRole('link', { name: 'Spektakl w teatrze lalek' }));
@@ -58,12 +62,26 @@ describe('fundraiser form (Figma 04)', () => {
   it('rejects end date before start date and invalid amount', async () => {
     const { user } = renderApp('/fundraisers/new', { as: 'marta' });
     await findHeading('Nowa zbiórka');
-    fireEvent.change(screen.getByLabelText('Data rozpoczęcia'), { target: { value: '2027-02-01' } });
-    fireEvent.change(screen.getByLabelText('Data zakończenia'), { target: { value: '2027-01-01' } });
+    fireEvent.change(screen.getByLabelText('Data rozpoczęcia'), { target: { value: inDays(60) } });
+    fireEvent.change(screen.getByLabelText('Data zakończenia'), { target: { value: inDays(30) } });
     await user.type(screen.getByLabelText('Kwota od dziecka'), '12,345');
     await user.click(screen.getByRole('button', { name: 'Opublikuj zbiórkę' }));
     expect(await screen.findByText('Data zakończenia nie może być wcześniejsza niż data rozpoczęcia')).toBeInTheDocument();
     expect(screen.getByText('Nieprawidłowa kwota, np. 35,00')).toBeInTheDocument();
+  });
+
+  it('rejects dates in the past', async () => {
+    const { user } = renderApp('/fundraisers/new', { as: 'marta' });
+    await findHeading('Nowa zbiórka');
+    await user.type(screen.getByLabelText('Nazwa zbiórki'), 'Wycieczka');
+    await user.type(screen.getByLabelText('Cel zbiórki'), 'Autokar i bilety');
+    await user.type(screen.getByLabelText('Kwota od dziecka'), '35');
+    fireEvent.change(screen.getByLabelText('Data rozpoczęcia'), { target: { value: inDays(-9) } });
+    fireEvent.change(screen.getByLabelText('Data zakończenia'), { target: { value: inDays(-8) } });
+    await user.click(screen.getByRole('button', { name: 'Opublikuj zbiórkę' }));
+    expect(await screen.findByText('Data rozpoczęcia nie może być w przeszłości')).toBeInTheDocument();
+    expect(screen.getByLabelText('Data rozpoczęcia')).toHaveAttribute('min', warsawToday());
+    expect(screen.queryByRole('heading', { name: /Wycieczka/ })).not.toBeInTheDocument(); // nothing was published
   });
 
   it('publishes a fundraiser, shows the live total and opens its page', async () => {
@@ -71,7 +89,7 @@ describe('fundraiser form (Figma 04)', () => {
     await findHeading('Nowa zbiórka');
     await user.type(screen.getByLabelText('Nazwa zbiórki'), 'Bal karnawałowy klasy 3B');
     await user.type(screen.getByLabelText('Cel zbiórki'), 'Wynajem sali i dekoracje');
-    fireEvent.change(screen.getByLabelText('Data zakończenia'), { target: { value: '2027-01-31' } });
+    fireEvent.change(screen.getByLabelText('Data zakończenia'), { target: { value: inDays(40) } });
     await user.type(screen.getByLabelText('Kwota od dziecka'), '35');
     expect(await screen.findByText(money('840,00'))).toBeInTheDocument(); // 24 × 35 zł
     await user.click(screen.getByRole('button', { name: 'Opublikuj zbiórkę' }));

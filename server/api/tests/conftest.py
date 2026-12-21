@@ -6,6 +6,13 @@ from api.iban import generate_internal_account_number
 from api.models import Account, AccountType, ExternalBankAccount, User
 
 PASSWORD = 'tajne123'
+TODAY = '2026-11-01'  # fixed "today" for the fundraiser date rule, so tests with fixed dates do not expire
+
+
+@pytest.fixture(autouse=True)
+def fixed_today(monkeypatch):
+    """Fundraiser dates cannot be in the past; pin "today" (Polish date) so the fixed test dates stay valid."""
+    monkeypatch.setattr('api.utils.warsaw_today', lambda: TODAY)
 
 
 @pytest.fixture

@@ -4,7 +4,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Check, Lock, Plus } from 'lucide-react';
 import {
-  fundraiserFormSchema,
+  fundraiserFormSchemaFor,
+  warsawToday,
   LIMITS,
   parsePLN,
   toInputValue,
@@ -22,7 +23,7 @@ import { EmptyState, ErrorState, Spinner } from '../components/ui/feedback';
 import { Field, FormError, Input, Textarea, Toggle } from '../components/ui/form';
 import { ChildTile } from '../components/ui/Tiles';
 import { useToast } from '../components/ui/Toast';
-import { formatPLN, initials, todayIso } from '../lib/format';
+import { formatPLN, initials } from '../lib/format';
 import { applyApiError, zodForm } from '../lib/forms';
 
 /** Figma 04 "Nowa zbiórka" — also used for full edit by the author (/fundraisers/:id/edit). */
@@ -52,6 +53,7 @@ export function FundraiserFormPage() {
 function FundraiserForm({ classId, existing }: { classId: string; existing?: FundraiserDetail }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const today = warsawToday();
   const [formError, setFormError] = useState<string | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(existing?.logoUrl ?? null);
   const { data: cls } = useClassDetail(classId);
@@ -66,7 +68,7 @@ function FundraiserForm({ classId, existing }: { classId: string; existing?: Fun
     setError,
     formState: { errors, isSubmitting },
   } = useForm<FundraiserFormValues, unknown, UpdateFundraiserInput>({
-    resolver: zodForm(fundraiserFormSchema),
+    resolver: zodForm(fundraiserFormSchemaFor(existing?.startDate)),
     defaultValues: existing
       ? {
           title: existing.title,
@@ -78,7 +80,7 @@ function FundraiserForm({ classId, existing }: { classId: string; existing?: Fun
           amountPerChild: toInputValue(existing.amountPerChild),
           allowPartialPayments: existing.allowPartialPayments,
         }
-      : { title: '', goal: '', description: '', startDate: todayIso(), endDate: '', amountPerChild: '', allowPartialPayments: true },
+      : { title: '', goal: '', description: '', startDate: today, endDate: '', amountPerChild: '', allowPartialPayments: true },
   });
 
   const mutation = useApiMutation(
@@ -166,10 +168,10 @@ function FundraiserForm({ classId, existing }: { classId: string; existing?: Fun
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Data rozpoczęcia" error={errors.startDate?.message}>
-              {(p) => <Input {...p} type="date" {...register('startDate')} />}
+              {(p) => <Input {...p} type="date" min={existing ? undefined : today} {...register('startDate')} />}
             </Field>
             <Field label="Data zakończenia" error={errors.endDate?.message}>
-              {(p) => <Input {...p} type="date" {...register('endDate')} />}
+              {(p) => <Input {...p} type="date" min={today} {...register('endDate')} />}
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
