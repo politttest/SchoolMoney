@@ -16,9 +16,9 @@ panel administratora z blokowaniem kont i zbiórek.
 |---|---|
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS v4, React Router, TanStack Query, react-hook-form |
 | Wspólne | `shared/` — schematy walidacji **zod** i typy DTO używane przez frontend i backend |
-| Backend | Node.js 22, Express, Prisma ORM, JWT, bcrypt |
+| Backend | Python 3.12, Django 5.2, Django REST Framework, JWT (PyJWT), bcrypt, gunicorn |
 | Baza danych | PostgreSQL 16 |
-| Testy | Vitest, Testing Library, MSW (mock API) |
+| Testy | Vitest, Testing Library, MSW (mock API) · pytest + pytest-django (backend) |
 | Uruchomienie | Docker Compose (db + server + client/nginx) |
 
 ## Struktura
@@ -26,13 +26,13 @@ panel administratora z blokowaniem kont i zbiórek.
 ```
 shared/   wspólne schematy walidacji, typy API, obsługa kwot i numerów IBAN
 client/   frontend (wszystkie ekrany z Figmy) + mock API (MSW) + testy
-server/   backend Express + Prisma (schemat bazy i migracje w server/prisma)
+server/   backend Django REST Framework (modele i migracje w server/api, dane demo: manage.py seed)
 docs/     specyfikacja API, reguły biznesowe, lista zadań backendu
 ```
 
 ## Uruchomienie
 
-Wymagania: Node.js 22+, npm 10+, Docker.
+Wymagania: Node.js 22+, npm 10+, Python 3.12, Docker.
 
 ```bash
 npm install
@@ -42,9 +42,12 @@ npm run dev:client             # http://localhost:5173
 
 # Backend + baza lokalnie
 docker compose up db -d        # PostgreSQL na localhost:5433
-cp server/.env.example server/.env
-npm run db:deploy -w server && npm run seed -w server
-npm run dev:server             # http://localhost:3000/api/health
+cd server
+python -m venv .venv && .venv\Scripts\activate   # Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+python manage.py migrate && python manage.py seed
+cd .. && npm run dev:server    # http://localhost:3000/api/health
 
 # Całość w Dockerze
 docker compose up --build      # http://localhost:8080
@@ -58,6 +61,8 @@ Aby frontend w trybie dev korzystał z prawdziwego backendu, utwórz `client/.en
 ```bash
 npm test             # testy shared (walidacja, kwoty, IBAN) + testy UI (formularze, nawigacja, płatności…)
 npm run typecheck    # TypeScript we wszystkich pakietach
+cd server && python -m pytest      # testy backendu (osobna, tymczasowa baza testowa)
+python server/scripts/smoke_e2e.py # test całości przez nginx (na świeżej bazie, patrz opis w pliku)
 ```
 
 ## Konta demo
@@ -74,7 +79,8 @@ Hasło dla wszystkich: `password123`
 
 - [docs/API.md](docs/API.md) — kontrakt REST API
 - [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) — reguły biznesowe (księga transakcji, płatności, zwroty)
-- [docs/BACKEND_TASKS.md](docs/BACKEND_TASKS.md) — plan prac nad backendem
+- [docs/BACKEND_TASKS.md](docs/BACKEND_TASKS.md) — status i mapa backendu
+- [server/CLAUDE.md](server/CLAUDE.md) — budowa backendu, komendy, zmienne środowiskowe
 - [CLAUDE.md](CLAUDE.md) — opis projektu dla asystenta AI (Claude Code)
 
 ## Gałęzie

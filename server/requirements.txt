@@ -1,0 +1,6 @@
+Django~=5.2
+djangorestframework~=3.18
+psycopg[binary]~=3.3
+PyJWT~=2.15
+bcrypt~=4.3
+gunicorn~=23.0
