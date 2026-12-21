@@ -11,6 +11,7 @@ import {
   childSchema,
   createClassSchema,
   createFundraiserSchema,
+  fundraiserDatesIssue,
   depositSchema,
   formatPLN,
   generateInternalAccountNumber,
@@ -580,6 +581,8 @@ export const handlers = [
     requireManage(f, user);
     requireOpen(f);
     const input = await body(request, updateFundraiserSchema);
+    const dateIssue = fundraiserDatesIssue(input, f.startDate);
+    if (dateIssue) fail(400, 'VALIDATION_ERROR', 'Popraw zaznaczone pola', { [dateIssue.path]: dateIssue.message });
     Object.assign(f, { ...input, description: input.description || null, logoUrl: input.logoUrl || null });
     return ok(toFundraiserDetail(f, user.id));
   }),

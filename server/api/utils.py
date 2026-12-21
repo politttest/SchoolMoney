@@ -26,3 +26,10 @@ def iso_date(value: date | datetime | None) -> str | None:
     if isinstance(value, datetime):
         value = value.astimezone(timezone.utc).date()
     return value.isoformat()
+
+
+def warsaw_today() -> str:
+    """Today's date (YYYY-MM-DD) in Poland (settings.TIME_ZONE = Europe/Warsaw) — mirrors warsawToday() in shared."""
+    from django.utils import timezone as dj_timezone
+
+    return dj_timezone.localdate().isoformat()

@@ -101,7 +101,7 @@ pay-all: for every ACTIVE, non-blocked fundraiser visible to the user, pay the f
 | GET | `/fundraisers?classId=` | U | optional `classId` | `FundraiserSummary[]` newest first | 527 |
 | POST | `/fundraisers` | T (of `classId`) | `createFundraiserSchema` | `201 FundraiserDetail` | 534 |
 | GET | `/fundraisers/:id` | member | — | `FundraiserDetail` | 563 |
-| PATCH | `/fundraisers/:id` | A, open | `updateFundraiserSchema` | `FundraiserDetail` | 568 |
+| PATCH | `/fundraisers/:id` | A, open | `updateFundraiserSchema` + `fundraiserDatesIssue(…, stored startDate)` | `FundraiserDetail` | 568 |
 | POST | `/fundraisers/:id/close` | A, open | — | `FundraiserDetail` (status CLOSED) | 578 |
 | GET | `/fundraisers/:id/transactions?kind=` | member | `payments` \| `withdrawals` \| `refunds` | `FundraiserTransactionRow[]` | 611 |
 | POST | `/fundraisers/:id/payments` | member, open | `paymentSchema` | `PaymentResult` | 640 |

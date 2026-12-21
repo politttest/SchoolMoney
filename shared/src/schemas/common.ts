@@ -51,6 +51,11 @@ export const isoDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Nieprawidłowa data')
   .refine((v) => !Number.isNaN(new Date(`${v}T00:00:00Z`).getTime()), 'Nieprawidłowa data');
 
+/** Today's date (YYYY-MM-DD) in Poland, the same on every device and on the server. */
+export function warsawToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 /** Amount in grosze as it travels in the API (integer). */
 export const amountSchema = z
   .number({ required_error: 'Podaj kwotę', invalid_type_error: 'Podaj kwotę' })

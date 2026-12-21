@@ -7,6 +7,7 @@ api/tests/test_schemas.py in step with shared/src/schemas.test.ts.
 import re
 from datetime import datetime, timezone
 
+from . import utils
 from .iban import is_valid_iban, normalize_iban
 from .validation import (
     Invalid,
@@ -248,8 +249,35 @@ def dates_in_order(values: dict) -> dict | None:
     return None
 
 
-create_fundraiser_schema = {'classId': id_schema, **_fundraiser_fields}  # + refine=dates_in_order
-update_fundraiser_schema = dict(_fundraiser_fields)  # + refine=dates_in_order
+START_IN_PAST = 'Data rozpoczęcia nie może być w przeszłości'
+END_IN_PAST = 'Data zakończenia nie może być w przeszłości'
+
+
+def fundraiser_dates_issue(values: dict, original_start_date: str | None = None) -> dict | None:
+    """Mirror of fundraiserDatesIssue(): dates cannot be in the past (Polish date). A new fundraiser starts today
+    or later; when editing, the end date cannot be in the past and a CHANGED start date cannot be either."""
+    today = utils.warsaw_today()
+    if values['startDate'] < today and values['startDate'] != original_start_date:
+        return {'startDate': START_IN_PAST}
+    if values['endDate'] < today:
+        return {'endDate': END_IN_PAST}
+    return None
+
+
+def fundraiser_dates(original_start_date: str | None = None):
+    """Refinement for create (no original) and edit (stored start date): order first, then not in the past."""
+
+    def refine(values: dict) -> dict | None:
+        errors = dict(dates_in_order(values) or {})
+        for field, message in (fundraiser_dates_issue(values, original_start_date) or {}).items():
+            errors.setdefault(field, message)
+        return errors or None
+
+    return refine
+
+
+create_fundraiser_schema = {'classId': id_schema, **_fundraiser_fields}  # + refine=fundraiser_dates()
+update_fundraiser_schema = dict(_fundraiser_fields)  # + refine=fundraiser_dates(<stored start>)
 
 invoice_schema = {
     'title': string(

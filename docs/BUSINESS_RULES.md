@@ -36,6 +36,7 @@ Source requirements: the PAW 2026/27 assignment (SchoolMoney).
 ## Fundraisers
 
 - Created only by the treasurer of the class (`403` otherwise). Fields per `createFundraiserSchema`: title, goal, description?, logoUrl?, amountPerChild (grosze), startDate, endDate ≥ startDate, allowPartialPayments (default true).
+- **Dates cannot be in the past** ("today" = the Polish date, `warsawToday()`): a new fundraiser starts today or later (`fieldErrors.startDate = "Data rozpoczęcia nie może być w przeszłości"`). When editing, the end date cannot be in the past (`fieldErrors.endDate = "Data zakończenia nie może być w przeszłości"`); the start date of a running fundraiser may stay as it was, but a changed start date cannot be in the past. Shared helper: `fundraiserDatesIssue(values, originalStartDate?)`.
 - **Participants** = snapshot of the class's `ACTIVE` children at creation time (`fundraiser_children`). Children who join later are not added.
 - Per child: `paid = Σ CONTRIBUTION − Σ CONTRIBUTION_WITHDRAWAL` (for that fundraiser + child). Status: `PAID` if paid ≥ amountPerChild, `PARTIAL` if > 0, else `UNPAID`.
 - Totals (`FundraiserDetail`): `goalTotal = amountPerChild × participants`, `totalPaidIn = Σ paid`, `totalWithdrawn = Σ TREASURER_WITHDRAWAL − Σ TREASURER_DEPOSIT`, `balance` = fundraiser account balance, `missing = max(0, goalTotal − totalPaidIn)`. See `fundraiserTotals()` in selectors.ts.
