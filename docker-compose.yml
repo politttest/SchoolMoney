@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: schoolmoney
       POSTGRES_DB: schoolmoney
     ports:
-      - '5433:5432' # host 5433, because 5432 is often taken by a local Postgres
+      - '${DB_PORT:-5433}:5432' # host port (5433 by default, 5432 is often taken); override: DB_PORT=5434
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
