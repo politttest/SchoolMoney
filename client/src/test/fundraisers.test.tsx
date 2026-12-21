@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { db } from '../mocks/db';
 import { findHeading, money, renderApp } from './utils';
 
 const theatrePath = async (user: ReturnType<typeof renderApp>['user']) => {
@@ -82,6 +83,18 @@ describe('fundraiser form (Figma 04)', () => {
   it('non-treasurer cannot create a fundraiser', async () => {
     renderApp('/fundraisers/new', { as: 'ewa' });
     expect(await screen.findByText('Zbiórkę może utworzyć tylko Skarbnik')).toBeInTheDocument();
+  });
+});
+
+describe('fundraiser logo', () => {
+  it('is shown on the dashboard card and on the fundraiser page', async () => {
+    const theatre = db.fundraisers.find((f) => f.title === 'Spektakl w teatrze lalek')!;
+    theatre.logoUrl = '/uploads/logo-test.png';
+    const { user, container } = renderApp('/', { as: 'marta' });
+    await findHeading(/Dzień dobry/);
+    expect(container.querySelector('img[src="/uploads/logo-test.png"]')).toBeInTheDocument();
+    await theatrePath(user);
+    expect(container.querySelector('h1 img[src="/uploads/logo-test.png"]')).toBeInTheDocument();
   });
 });
 

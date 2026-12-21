@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowDownLeft, ArrowUpRight, Check, Copy, FileText, Lock, Pencil, Plus, Undo2 } from 'lucide-react';
 import { formatIban, type FundraiserDetail } from '@schoolmoney/shared';
@@ -12,6 +12,7 @@ import { TextTabs } from '../components/ui/Tabs';
 import { Table, Td, Th } from '../components/ui/Table';
 import { ChildTile, TileLegend } from '../components/ui/Tiles';
 import { useToast } from '../components/ui/Toast';
+import { useSelectedClass } from '../components/layout/SelectedClass';
 import { paymentBadge } from '../features/fundraisers/FundraiserCard';
 import { CloseFundraiserModal, DepositModal, InvoiceModal, WithdrawModal } from '../features/fundraisers/ManageModals';
 import { PaymentModal } from '../features/fundraisers/PaymentModal';
@@ -182,6 +183,15 @@ export function FundraiserPage() {
   const { data: f, isLoading, isError, error, refetch } = useFundraiser(id);
   const [modal, setModal] = useState<ModalKind>(null);
   const [payChildId, setPayChildId] = useState<string | undefined>();
+  const { select, classes } = useSelectedClass();
+
+  // Opened via a link → the top-bar selector (and the role shown next to the name) follows the fundraiser's class.
+  const classId = f?.classId;
+  const isKnownClass = !!classId && classes.some((c) => c.id === classId);
+  useEffect(() => {
+    if (classId && isKnownClass) select(classId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classId, isKnownClass]);
 
   if (isLoading) return <Spinner />;
   if (isError)
@@ -203,6 +213,7 @@ export function FundraiserPage() {
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-3">
+            {fr.logoUrl && <img src={fr.logoUrl} alt="" className="size-12 rounded-xl border border-line object-cover" />}
             {fr.title}
             {fr.isBlocked && <Badge tone="danger">Zablokowana</Badge>}
             {fr.status === 'CLOSED' && <Badge>Zamknięta</Badge>}

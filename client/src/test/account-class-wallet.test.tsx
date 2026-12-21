@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { db } from '../mocks/db';
 import { findHeading, money, renderApp } from './utils';
 
 describe('Moje konto (Figma 07)', () => {
@@ -79,6 +80,14 @@ describe('Klasa (Figma 06)', () => {
     expect(await findHeading('Klasa 3B')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/classes/c-3b');
     expect(screen.getByRole('button', { name: 'Wybór klasy' })).toHaveTextContent('Klasa 3B');
+  });
+
+  it('fundraiser opened by link switches the selector to its class', async () => {
+    localStorage.setItem('sm-class', 'c-3b');
+    const gifts = db.fundraisers.find((f) => f.title === 'Prezenty na Mikołajki')!;
+    renderApp(`/fundraisers/${gifts.id}`, { as: 'marta' });
+    expect(await findHeading('Prezenty na Mikołajki')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Wybór klasy' })).toHaveTextContent('Klasa 1A'));
   });
 
   it('regular parent does not see the code nor admin actions', async () => {

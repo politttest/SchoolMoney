@@ -23,6 +23,7 @@ export function FundraiserCard({ f, child, onPay }: { f: FundraiserSummary; chil
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
+        {f.logoUrl && <img src={f.logoUrl} alt="" className="size-11 shrink-0 rounded-[10px] border border-line object-cover" />}
         <div className="min-w-0 flex-1">
           <Link to={`/fundraisers/${f.id}`} className="text-[17px] font-semibold hover:underline">
             {f.title}
