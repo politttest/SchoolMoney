@@ -91,6 +91,7 @@ def class_children(request, class_id):
                 'firstName': child.first_name,
                 'lastName': child.last_name,
                 'birthDate': iso_date(child.birth_date),
+                'avatarUrl': child.avatar_url,
                 'parent': person(child.parent),
                 'paidFundraisers': sum(1 for f in mine if paid[(f.id, child.id)] >= f.amount_per_child),
                 'activeFundraisers': len(mine),

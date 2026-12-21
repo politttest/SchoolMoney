@@ -36,7 +36,7 @@ from ..services import (
     to_fundraiser_transaction_rows,
     visible_fundraisers,
 )
-from ..utils import is_uuid
+from ..utils import is_uuid, iso_date
 from ..validation import parse_body
 
 
@@ -72,7 +72,7 @@ def fundraisers(request):
             qs = qs.filter(school_class_id=class_id) if is_uuid(class_id) else qs.none()
         return Response(to_fundraiser_summaries(list(qs.order_by('-created_at', '-id')), user))
 
-    data = parse_body(request, schemas.create_fundraiser_schema, schemas.dates_in_order)
+    data = parse_body(request, schemas.create_fundraiser_schema, schemas.fundraiser_dates())
     cls = require_treasurer(data['classId'], user)
     with transaction.atomic():
         f = Fundraiser.objects.create(
@@ -96,7 +96,7 @@ def fundraiser_detail(request, fundraiser_id):
         f = require_visible_fundraiser(fundraiser_id, user, for_update=True)
         require_manage(f, user)
         require_open(f)
-        data = parse_body(request, schemas.update_fundraiser_schema, schemas.dates_in_order)
+        data = parse_body(request, schemas.update_fundraiser_schema, schemas.fundraiser_dates(iso_date(f.start_date)))
         for field, value in _editable_fields(data).items():
             setattr(f, field, value)
         f.save()

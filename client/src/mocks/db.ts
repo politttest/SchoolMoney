@@ -20,7 +20,7 @@ export type MUser = {
 };
 export type MAccount = { id: string; type: 'PARENT' | 'FUNDRAISER' | 'EXTERNAL_WORLD'; number: string };
 export type MClass = { id: string; name: string; schoolName: string; schoolYear: string; treasurerId: string; code: string; codeExpiresAt: string | null };
-export type MChild = { id: string; parentId: string; firstName: string; lastName: string; birthDate: string | null };
+export type MChild = { id: string; parentId: string; firstName: string; lastName: string; birthDate: string | null; avatarUrl?: string | null };
 export type MEnrollment = { id: string; childId: string; classId: string; status: 'PENDING' | 'ACTIVE' | 'REMOVED'; requestedAt: string };
 export type MFundraiser = {
   id: string;

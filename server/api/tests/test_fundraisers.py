@@ -1,6 +1,9 @@
 """Fundraisers: read side + lifecycle (issues #3, #4; docs/API.md "Fundraisers", BUSINESS_RULES §Fundraisers, §Closing)."""
+from datetime import timedelta
+
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 
 from api.ledger import transfer
 from api.models import (
@@ -29,7 +32,11 @@ FUNDRAISER = {
 
 
 def enrol(cls: SchoolClass, parent: User, first: str) -> Child:
-    child = Child.objects.create(parent=parent, first_name=first, last_name=parent.last_name)
+    # Participants are listed in child creation order. Children made in one clock tick here would be ordered by
+    # their random UUID, so give each one a strictly later created_at (in the app each child is its own request).
+    last = Child.objects.order_by('-created_at').values_list('created_at', flat=True).first()
+    created_at = max(timezone.now(), last + timedelta(microseconds=1)) if last else timezone.now()
+    child = Child.objects.create(parent=parent, first_name=first, last_name=parent.last_name, created_at=created_at)
     ClassEnrollment.objects.create(child=child, school_class=cls, status='ACTIVE')
     return child
 
@@ -256,3 +263,44 @@ def test_seed_theatre_numbers(db, auth_client):
     assert [i['title'] for i in d['invoices']] == ['FV 118/2026 zaliczka']
     summaries = auth_client(marta).get('/api/fundraisers').json()
     assert theatre.title in {s['title'] for s in summaries}
+
+
+class TestDatesNotInPast:
+    """Today is pinned to 2026-11-01 (conftest.fixed_today)."""
+
+    def post(self, world, **dates):
+        return world['as_marta'].post('/api/fundraisers', {**FUNDRAISER, 'classId': str(world['cls'].id), **dates},
+                                      format='json')
+
+    def test_create_cannot_start_in_the_past(self, world):
+        r = self.post(world, startDate='2026-10-31', endDate='2026-11-05')
+        assert r.status_code == 400
+        assert r.json()['error']['fieldErrors'] == {'startDate': 'Data rozpoczęcia nie może być w przeszłości'}
+
+    def test_create_past_range_reports_start(self, world):
+        r = self.post(world, startDate='2026-10-12', endDate='2026-10-13')
+        assert r.json()['error']['fieldErrors'] == {'startDate': 'Data rozpoczęcia nie może być w przeszłości'}
+
+    def test_create_order_error_wins_on_end(self, world):
+        r = self.post(world, startDate='2026-10-12', endDate='2026-10-01')
+        assert r.json()['error']['fieldErrors'] == {
+            'startDate': 'Data rozpoczęcia nie może być w przeszłości',
+            'endDate': 'Data zakończenia nie może być wcześniejsza niż data rozpoczęcia',
+        }
+
+    def test_create_today_is_allowed(self, world):
+        assert self.post(world, startDate='2026-11-01', endDate='2026-11-01').status_code == 201
+
+    def test_edit_keeps_past_start_of_running_fundraiser(self, world, monkeypatch):
+        f = self.post(world, startDate='2026-11-01', endDate='2026-11-30').json()
+        monkeypatch.setattr('api.utils.warsaw_today', lambda: '2026-11-20')  # the fundraiser is running
+        url = f"/api/fundraisers/{f['id']}"
+        body = {**FUNDRAISER, 'startDate': '2026-11-01', 'endDate': '2026-11-30', 'title': 'Nowy tytuł'}
+        r = world['as_marta'].patch(url, body, format='json')
+        assert r.status_code == 200 and r.json()['title'] == 'Nowy tytuł'
+        # a changed start date cannot be in the past
+        r = world['as_marta'].patch(url, {**body, 'startDate': '2026-11-02'}, format='json')
+        assert r.json()['error']['fieldErrors'] == {'startDate': 'Data rozpoczęcia nie może być w przeszłości'}
+        # the end date cannot be moved into the past
+        r = world['as_marta'].patch(url, {**body, 'endDate': '2026-11-19'}, format='json')
+        assert r.json()['error']['fieldErrors'] == {'endDate': 'Data zakończenia nie może być w przeszłości'}

@@ -145,7 +145,7 @@ function ChildrenTable({ classId, isTreasurer }: { classId: string; isTreasurer:
                 <tr key={r.childId}>
                   <Td>
                     <span className="flex items-center gap-2">
-                      <Avatar text={initials(r.firstName, r.lastName)} />
+                      <Avatar text={initials(r.firstName, r.lastName)} src={r.avatarUrl} />
                       <span className="font-medium">{fullName(r)}</span>
                     </span>
                   </Td>

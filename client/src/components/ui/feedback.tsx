@@ -19,7 +19,30 @@ export function Badge({ tone = 'yellow', children, className }: { tone?: BadgeTo
   );
 }
 
-export function Avatar({ text, size = 36, square, className }: { text: string; size?: number; square?: boolean; className?: string }) {
+export function Avatar({
+  text,
+  src,
+  size = 36,
+  square,
+  className,
+}: {
+  text: string;
+  /** photo URL; initials are shown when missing */
+  src?: string | null;
+  size?: number;
+  square?: boolean;
+  className?: string;
+}) {
+  if (src)
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        style={{ width: size, height: size }}
+        className={cn('shrink-0 object-cover', square ? 'rounded-[8px]' : 'rounded-full', className)}
+      />
+    );
   return (
     <span
       aria-hidden

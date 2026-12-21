@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   childSchema,
   createClassSchema,
+  fundraiserDatesIssue,
   fundraiserFormSchema,
+  fundraiserFormSchemaFor,
   generateInternalAccountNumber,
   isValidIban,
   joinClassSchema,
   loginSchema,
   makePaymentFormSchema,
+  warsawToday,
   payoutFormSchema,
   profileSchema,
   registerSchema,
@@ -81,6 +84,13 @@ describe('children & classes', () => {
 });
 
 describe('fundraiser form', () => {
+  // "today" in Poland = 2026-11-20 (dates cannot be in the past)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   const base = {
     title: 'Bal karnawałowy',
     goal: 'Wynajem sali i dekoracje',
@@ -98,6 +108,29 @@ describe('fundraiser form', () => {
   it('rejects end date before start date on the endDate field', () => {
     const issue = firstError(fundraiserFormSchema.safeParse({ ...base, endDate: '2026-11-01' }));
     expect(issue?.path).toEqual(['endDate']);
+  });
+
+  it('a new fundraiser cannot start in the past; today is fine', () => {
+    const issue = firstError(fundraiserFormSchema.safeParse({ ...base, startDate: '2026-11-19', endDate: '2026-11-25' }));
+    expect(issue).toMatchObject({ path: ['startDate'], message: 'Data rozpoczęcia nie może być w przeszłości' });
+    expect(fundraiserFormSchema.safeParse({ ...base, startDate: '2026-11-20', endDate: '2026-11-20' }).success).toBe(true);
+  });
+
+  it('editing keeps the past start of a running fundraiser, but not a changed one nor a past end', () => {
+    const edit = fundraiserFormSchemaFor('2026-11-01');
+    expect(edit.safeParse({ ...base, startDate: '2026-11-01', endDate: '2026-11-30' }).success).toBe(true);
+    expect(firstError(edit.safeParse({ ...base, startDate: '2026-11-02', endDate: '2026-11-30' }))?.path).toEqual(['startDate']);
+    expect(firstError(edit.safeParse({ ...base, startDate: '2026-11-01', endDate: '2026-11-19' }))).toMatchObject({
+      path: ['endDate'],
+      message: 'Data zakończenia nie może być w przeszłości',
+    });
+  });
+
+  it('fundraiserDatesIssue and warsawToday use the Polish date', () => {
+    // 23:30 UTC on 30 Nov is already 1 Dec in Poland
+    expect(warsawToday(new Date('2026-11-30T23:30:00Z'))).toBe('2026-12-01');
+    expect(fundraiserDatesIssue({ startDate: '2026-11-30', endDate: '2026-12-02' }, undefined, '2026-12-01')?.path).toBe('startDate');
+    expect(fundraiserDatesIssue({ startDate: '2026-12-01', endDate: '2026-12-02' }, undefined, '2026-12-01')).toBeNull();
   });
 
   it('rejects zero / invalid amounts', () => {

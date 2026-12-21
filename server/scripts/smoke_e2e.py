@@ -14,6 +14,7 @@ import sys
 import urllib.error
 import urllib.request
 import uuid
+from datetime import date, timedelta
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8080').rstrip('/')
 failures = []
@@ -131,10 +132,14 @@ check('upload logo', s == 201 and up['url'].startswith('/uploads/'), (s, up))
 s, served = call('GET', up['url'])
 check('logo served through nginx', s == 200 and served == png, s)
 fundraiser = {'classId': c3b['id'], 'title': 'Test E2E', 'goal': 'Sprawdzenie', 'description': 'Opis',
-              'logoUrl': up['url'], 'amountPerChild': 2000, 'startDate': '2026-12-01', 'endDate': '2027-01-31',
+              'logoUrl': up['url'], 'amountPerChild': 2000, 'startDate': date.today().isoformat(),
+              'endDate': (date.today() + timedelta(days=40)).isoformat(),
               'allowPartialPayments': True}
 s, f = call('POST', '/api/fundraisers', marta, fundraiser)
 check('create fundraiser with logo', s == 201 and f['logoUrl'] == up['url'], (s, f))
+s, past = call('POST', '/api/fundraisers', marta, {**fundraiser, 'startDate': '2020-01-01', 'endDate': '2020-01-02'})
+check('fundraiser cannot start in the past', s == 400 and past['error']['fieldErrors'].get('startDate')
+      == 'Data rozpoczęcia nie może być w przeszłości', (s, past))
 fields = {k: v for k, v in fundraiser.items() if k != 'classId'}
 s, b = call('PATCH', f"/api/fundraisers/{f['id']}", marta, {**fields, 'title': 'Test E2E (edytowana)'})
 check('edit fundraiser', s == 200 and b['title'] == 'Test E2E (edytowana)', (s, b))
